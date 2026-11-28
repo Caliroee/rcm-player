@@ -81,7 +81,7 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 - Use o menu do player para escolher faixas e legendas. A busca automática de uma legenda externa usa os arquivos vizinhos que a origem permite ler. A escolha manual pelo seletor cobre as demais origens.
 - As permissões de mídia dão acesso à biblioteca. O controle de volume por gesto usa o volume de mídia do Android e o player usa `WAKE_LOCK` durante a reprodução. As permissões de serviço são da sessão de mídia.
 - O manifesto exclui `INTERNET` e desabilita o backup automático. A tela **Sobre** mostra o ícone original e inclui os avisos das dependências para consulta offline.
-- As capturas do aparelho ficam em `docs/refs/`, fora do Git. Os relatórios descrevem o que foi observado e medido mesmo quando a captura vinculada só existe na cópia local.
+- As capturas brutas do aparelho e os diagnósticos ficam na cópia local. Os relatórios publicados preservam os métodos e resultados relevantes para o projeto.
 
 ## Documentação
 
