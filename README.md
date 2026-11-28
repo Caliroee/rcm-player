@@ -15,6 +15,16 @@ O **MVP 0.1.0** já compila e roda no POCO X7 Pro. O projeto continua em desenvo
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Planejada |
 | Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Planejada |
 
+## Telas do MVP
+
+Capturas do RCM Player em um emulador, com vídeo sintético de demonstração.
+
+| Biblioteca | Player |
+| --- | --- |
+| <img src="docs/screenshots/biblioteca.png" alt="Biblioteca de vídeos locais do RCM Player" width="270"> | <img src="docs/screenshots/player.png" alt="Controles de reprodução do RCM Player" width="270"> |
+
+O emulador usou o decodificador de software para reproduzir este WebM de demonstração.
+
 ## Como o projeto foi feito
 
 1. **Preparação do ambiente.** Conferi o Android Studio, o JDK e o SDK Android. Autorizei a depuração USB e usei o POCO X7 Pro como primeiro aparelho de teste.
