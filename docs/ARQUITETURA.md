@@ -17,6 +17,8 @@ Proposta da fase de análise para aprovação antes do MVP. O aplicativo será u
 
 [Android Studio estável](https://developer.android.com/studio/releases) · [AGP 9.5.2](https://developer.android.com/studio/releases/fixed-bugs/studio/2026.2.2.html) · [Compatibilidade do AGP 9.5](https://developer.android.com/build/releases/agp-9-5-0-release-notes) · [Compatibilidade Java do Gradle](https://docs.gradle.org/current/userguide/compatibility.html) · [Kotlin integrado ao AGP](https://developer.android.com/build/migrate-to-built-in-kotlin) · [Kotlin estável](https://kotlinlang.org/docs/releases.html) · [KSP](https://github.com/google/ksp/releases) · [BOM Compose](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler) · [Media3](https://developer.android.com/jetpack/androidx/releases/media3)
 
+Na fase 2, o build validou SDK 37.2 com Build-Tools 37.0.0, AGP 9.5.2, Gradle 9.6.0, Kotlin 2.4.21 e KSP 2.3.14. O catálogo usa as APIs nativas para obter miniaturas, com cancelamento e caches locais limitados. Essa implementação cobre a única origem de imagens desta fase e dispensa adicionar Coil. O WorkManager fica para a varredura em segundo plano da fase 3.
+
 ## Identidade e escolhas iniciais
 
 | Nome | `applicationId` proposto |

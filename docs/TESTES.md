@@ -59,3 +59,29 @@ Executar testes unitários para cada regra do filtro, precedência entre perfil 
 | 5, se aprovada | Repetir os testes de regressão relevantes e publicar as diferenças de tamanho e de compatibilidade para qualquer variante opcional. |
 
 Na instalação de teste, usar `adb install -r` para atualizar a mesma variante assinada. Exercitar primeiro os fluxos de permissão no app e usar `adb shell pm grant` apenas no pacote de testes do RCM Player quando necessário para preparar um cenário automatizado. Guardar a chave release e sua senha fora do Git. Validar a continuidade de atualização com o mesmo identificador e certificado. [Assinatura do app](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
+
+## Execução da fase 2 em 28/11/2026
+
+`assembleDebug`, `testDebugUnitTest` e `assembleRelease` foram concluídos com sucesso. Os quatro testes unitários cobriram normalização de busca e validação de preferências. O APK debug foi verificado por `apksigner`, instalado no POCO e aberto por ADB.
+
+| Verificação | Resultado |
+| --- | --- |
+| Biblioteca | Pastas e contagens do MediaStore foram exibidas com acesso a vídeos. A busca durante a digitação mostrou miniatura, duração, resolução e tamanho. |
+| Reprodução | Um MP4 local aberto a partir da busca iniciou a reprodução e respondeu ao deslizamento horizontal. |
+| Retomada externa | O `ACTION_VIEW` via `content://` retomou perto de 21 s, após o seek para cerca de 20 s na sessão anterior. O título veio do MediaStore. Toque duplo no centro pausou em cerca de 22 s. |
+| Recentes | O vídeo apareceu em Recentes com barra de progresso depois de sair do player. |
+| Orientação | Ao selecionar Paisagem durante reprodução, a atividade manteve a mesma instância e a sessão permaneceu em `PLAYING`. |
+| Entrada externa `file://` | O mesmo MP4 abriu e tocou com acesso de vídeo concedido. A posição é guardada pelo URI, de modo que a abertura pelo caminho começou em uma sessão de progresso distinta da entrada do MediaStore. |
+| Entrada externa HTTPS | O Android recusou a resolução do `ACTION_VIEW` para o pacote do RCM Player quando a entrada era HTTPS. |
+| Manifestos | As duas variantes foram verificadas sem `INTERNET` ou `ACCESS_NETWORK_STATE`, com `allowBackup=false` e apenas as duas atividades de entrada exportadas. |
+| Tamanho e ABIs | Debug com 19.038.877 bytes. Release de verificação com R8 e recursos reduzidos, sem assinatura de distribuição, com 3.102.606 bytes. Os APKs incluíram `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`. |
+
+| Medida exploratória no POCO | RCM Player debug | Mi Video observado |
+| --- | ---: | ---: |
+| Uma abertura a frio pelo launcher | 1.198 ms | 832 ms |
+| Memória PSS na biblioteca | 190.857 kB | 580.286 kB |
+| Memória PSS durante o mesmo MP4 | 205.834 kB | 655.125 kB |
+
+A amostra do RCM Player usa o build debug. A abertura ocorreu antes da concessão da biblioteca e as telas de memória correspondem a Pastas no RCM Player e Todos os vídeos no Mi Video. A comparação de desempenho controlada, incluindo primeiro quadro, permanece na fase 4.
+
+A fila de reprodução de itens do MediaStore nesta versão segue a pasta do vídeo escolhido. Ainda é preciso validar o seletor de acesso parcial, faixas e legendas com amostras dedicadas, a matriz de versões do Android e os controles de acessibilidade. PiP, áudio em segundo plano, pastas SAF e o scanner de filtros são escopo da fase 3.
