@@ -1,0 +1,765 @@
+package com.rcm.player.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.rcm.player.R
+import com.rcm.player.data.MediaAccess
+import com.rcm.player.data.VideoFolder
+import com.rcm.player.data.VideoItem
+import com.rcm.player.data.VideoRepository
+import com.rcm.player.data.VideoSort
+import com.rcm.player.settings.AppSettings
+import kotlinx.coroutines.flow.Flow
+
+private enum class BrowseTab(val title: Int, val icon: LibraryGlyph) {
+    FOLDERS(R.string.library_folders, LibraryGlyph.FOLDER),
+    ALL(R.string.library_all, LibraryGlyph.FILM),
+    RECENT(R.string.library_recent, LibraryGlyph.CLOCK),
+}
+
+private enum class LibraryPage(val title: Int) {
+    BROWSE(R.string.library_brand),
+    SEARCH(R.string.library_search),
+    SETTINGS(R.string.library_settings),
+    DEFAULT_PLAYER(R.string.library_default_player),
+    ABOUT(R.string.library_about),
+    LICENSES(R.string.library_licenses),
+}
+
+private val FolderSaver = listSaver<VideoFolder?, Any>(
+    save = { folder ->
+        if (folder == null) emptyList()
+        else listOf(folder.volume, folder.relativePath, folder.name, folder.count)
+    },
+    restore = { values ->
+        if (values.isEmpty()) null
+        else VideoFolder(values[0] as String, values[1] as String, values[2] as String, values[3] as Int)
+    },
+)
+
+@Composable
+internal fun LibraryScreen(
+    model: LibraryViewModel,
+    settings: AppSettings,
+    onRequestAccess: () -> Unit,
+    onPickVideo: () -> Unit,
+    onPlay: (VideoItem) -> Unit,
+) {
+    val access by model.access.collectAsStateWithLifecycle()
+    val scan by model.scanState.collectAsStateWithLifecycle()
+    val partialIndexReady by model.repository.isPartialIndexReady.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf(LibraryPage.BROWSE) }
+    var tab by rememberSaveable { mutableStateOf(BrowseTab.FOLDERS) }
+    var folder by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val libraryOpen = page == LibraryPage.BROWSE || page == LibraryPage.SEARCH
+    val partialFolders: List<VideoFolder>? = if (
+        access == MediaAccess.PARTIAL && partialIndexReady &&
+        page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS
+    ) {
+        model.repository.folders.collectAsStateWithLifecycle<List<VideoFolder>?>(initialValue = null).value
+    } else {
+        null
+    }
+    val selectedFolder = folder
+    val visibleFolder = when (access) {
+        MediaAccess.FULL -> selectedFolder
+        MediaAccess.PARTIAL -> selectedFolder?.takeIf { selected ->
+            partialFolders?.any { it.key == selected.key } == true
+        }
+        MediaAccess.NONE -> null
+    }
+    LaunchedEffect(access, partialFolders, visibleFolder?.key) {
+        if (
+            access == MediaAccess.NONE ||
+            (access == MediaAccess.PARTIAL && partialFolders != null && visibleFolder == null)
+        ) {
+            folder = null
+        }
+    }
+
+    fun goBack() {
+        when (page) {
+            LibraryPage.LICENSES -> page = LibraryPage.ABOUT
+            LibraryPage.DEFAULT_PLAYER, LibraryPage.ABOUT -> page = LibraryPage.SETTINGS
+            LibraryPage.SETTINGS, LibraryPage.SEARCH -> page = LibraryPage.BROWSE
+            LibraryPage.BROWSE -> folder = null
+        }
+    }
+
+    fun selectTab(value: BrowseTab) {
+        folder = null
+        tab = value
+    }
+
+    BackHandler(page != LibraryPage.BROWSE || folder != null) { goBack() }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 840.dp
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = {
+                LibraryHeader(
+                    page = page,
+                    onBack = ::goBack,
+                    onSearch = {
+                        query = ""
+                        page = LibraryPage.SEARCH
+                    },
+                    onSettings = { page = LibraryPage.SETTINGS },
+                )
+            },
+            bottomBar = {
+                if (page == LibraryPage.BROWSE && !wide) {
+                    LibraryNavigation(tab, ::selectTab)
+                }
+            },
+        ) { insets ->
+            Row(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
+                if (page == LibraryPage.BROWSE && wide) {
+                    LibraryRail(tab, ::selectTab)
+                }
+                if (libraryOpen) {
+                    Column(Modifier.weight(1f).fillMaxSize()) {
+                        if (access == MediaAccess.PARTIAL) {
+                            AccessNotice(onRequestAccess)
+                        }
+                        if (scan.running && access != MediaAccess.NONE) {
+                            ScanProgress(scan.processed)
+                        } else if (scan.failed && access != MediaAccess.NONE) {
+                            ScanFailure(model::refresh)
+                        }
+                        if (page == LibraryPage.SEARCH) {
+                            SearchInput(query, { query = it })
+                        } else {
+                            LibraryToolbar(
+                                title = visibleFolder?.let { folderName(it) } ?: stringResource(tab.title),
+                                folderOpen = visibleFolder != null,
+                                access = access,
+                                settings = settings,
+                                showSort = visibleFolder != null || tab == BrowseTab.ALL,
+                                onBack = { folder = null },
+                                onSettingsChange = model::updateSettings,
+                                onRefresh = model::refresh,
+                                onPickVideo = onPickVideo,
+                            )
+                        }
+
+                        val request = VideoListRequest(
+                            folder = visibleFolder.takeIf { page == LibraryPage.BROWSE },
+                            query = query.trim().takeIf { page == LibraryPage.SEARCH }.orEmpty(),
+                            recent = page == LibraryPage.BROWSE && tab == BrowseTab.RECENT,
+                        )
+                        when {
+                            access == MediaAccess.NONE -> EmptyPanel(
+                                icon = LibraryGlyph.FILM,
+                                title = R.string.library_access_title,
+                                description = R.string.library_access_body,
+                                action = R.string.library_allow_access,
+                                onAction = onRequestAccess,
+                                secondaryAction = R.string.library_open_file,
+                                onSecondary = onPickVideo,
+                            )
+                            page == LibraryPage.SEARCH && request.query.isEmpty() -> EmptyPanel(
+                                icon = LibraryGlyph.SEARCH,
+                                title = R.string.library_search_prompt,
+                            )
+                            access == MediaAccess.PARTIAL && !partialIndexReady -> {
+                                EmptyPanel(
+                                    icon = LibraryGlyph.FILM,
+                                    title = R.string.library_checking_access,
+                                )
+                            }
+                            page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS && visibleFolder == null -> {
+                                val folders = if (access == MediaAccess.PARTIAL) {
+                                    partialFolders.orEmpty()
+                                } else {
+                                    model.folders.collectAsStateWithLifecycle().value
+                                }
+                                RefreshContent(scan.running, model::refresh) {
+                                    FolderCollection(
+                                        folders = folders,
+                                        grid = settings.grid,
+                                        loading = scan.running,
+                                        onOpen = { folder = it },
+                                        onPickVideo = onPickVideo,
+                                    )
+                                }
+                            }
+                            else -> {
+                                val pages = if (access == MediaAccess.PARTIAL) {
+                                    // A coleção usa a concessão atual sem reaproveitar páginas da seleção anterior.
+                                    remember(request, settings.sort, settings.ascending) {
+                                        model.repository.videos(
+                                            request.folder, request.query, settings.sort, settings.ascending, request.recent,
+                                        )
+                                    }
+                                } else {
+                                    LaunchedEffect(request) { model.requestVideos(request) }
+                                    model.videos
+                                }
+                                RefreshContent(scan.running, model::refresh) {
+                                    key(page, visibleFolder?.key, tab) {
+                                        VideoCollection(
+                                            repository = model.repository,
+                                            pages = pages,
+                                            grid = settings.grid,
+                                            searching = page == LibraryPage.SEARCH,
+                                            recent = request.recent,
+                                            scanning = scan.running,
+                                            onPlay = onPlay,
+                                            onPickVideo = onPickVideo,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    SettingsContent(
+                        page = when (page) {
+                            LibraryPage.DEFAULT_PLAYER -> SettingsSection.DEFAULT_PLAYER
+                            LibraryPage.ABOUT -> SettingsSection.ABOUT
+                            LibraryPage.LICENSES -> SettingsSection.LICENSES
+                            else -> SettingsSection.OVERVIEW
+                        },
+                        settings = settings,
+                        access = access,
+                        onUpdate = model::updateSettings,
+                        onAccess = onRequestAccess,
+                        onPickVideo = onPickVideo,
+                        onRefresh = {
+                            page = LibraryPage.BROWSE
+                            model.refresh()
+                        },
+                        onDefaultApps = { page = LibraryPage.DEFAULT_PLAYER },
+                        onAbout = { page = LibraryPage.ABOUT },
+                        onLicenses = { page = LibraryPage.LICENSES },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryHeader(
+    page: LibraryPage,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            )
+            .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (page == LibraryPage.BROWSE) {
+            Image(
+                painterResource(R.drawable.rcm_original),
+                contentDescription = null,
+                modifier = Modifier.size(34.dp),
+            )
+        } else {
+            IconButton(onClick = onBack) {
+                Glyph(LibraryGlyph.BACK, stringResource(R.string.library_back))
+            }
+        }
+        Text(
+            text = stringResource(page.title),
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (page == LibraryPage.BROWSE) {
+            IconButton(onClick = onSearch) {
+                Glyph(LibraryGlyph.SEARCH, stringResource(R.string.library_search))
+            }
+            IconButton(onClick = onSettings) {
+                Glyph(LibraryGlyph.SETTINGS, stringResource(R.string.library_settings))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryNavigation(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    NavigationBar {
+        BrowseTab.entries.forEach { choice ->
+            val title = stringResource(choice.title)
+            NavigationBarItem(
+                selected = choice == tab,
+                onClick = { onSelect(choice) },
+                icon = { Glyph(choice.icon, if (largeText && choice != tab) title else null) },
+                label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                alwaysShowLabel = !largeText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryRail(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
+    NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
+        BrowseTab.entries.forEach { choice ->
+            val title = stringResource(choice.title)
+            NavigationRailItem(
+                selected = choice == tab,
+                onClick = { onSelect(choice) },
+                icon = { Glyph(choice.icon, title) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryToolbar(
+    title: String,
+    folderOpen: Boolean,
+    access: MediaAccess,
+    settings: AppSettings,
+    showSort: Boolean,
+    onBack: () -> Unit,
+    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
+    onRefresh: () -> Unit,
+    onPickVideo: () -> Unit,
+) {
+    var sortOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = if (folderOpen) 6.dp else 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (folderOpen) {
+            IconButton(onClick = onBack) {
+                Glyph(LibraryGlyph.BACK, stringResource(R.string.library_back_to_folders))
+            }
+        }
+        Text(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (access != MediaAccess.NONE) {
+            if (showSort) {
+                Box {
+                    IconButton(onClick = { sortOpen = true }) {
+                        val order = stringResource(if (settings.ascending) R.string.library_ascending else R.string.library_descending)
+                        Glyph(
+                            LibraryGlyph.SORT,
+                            stringResource(
+                                R.string.library_sort_description,
+                                stringResource(settings.sort.label()),
+                                order,
+                            ),
+                        )
+                    }
+                    DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                        VideoSort.entries.forEach { sort ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(sort.label())) },
+                                onClick = {
+                                    onSettingsChange { it.copy(sort = sort) }
+                                    sortOpen = false
+                                },
+                                trailingIcon = if (settings.sort == sort) {
+                                    { Glyph(LibraryGlyph.CHECK, null) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        listOf(true, false).forEach { direction ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(stringResource(if (direction) R.string.library_ascending else R.string.library_descending))
+                                },
+                                onClick = {
+                                    onSettingsChange { it.copy(ascending = direction) }
+                                    sortOpen = false
+                                },
+                                trailingIcon = if (settings.ascending == direction) {
+                                    { Glyph(LibraryGlyph.CHECK, null) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            IconButton(onClick = { onSettingsChange { it.copy(grid = !it.grid) } }) {
+                Glyph(
+                    if (settings.grid) LibraryGlyph.LIST else LibraryGlyph.GRID,
+                    stringResource(if (settings.grid) R.string.library_show_list else R.string.library_show_grid),
+                )
+            }
+        }
+        Box {
+            IconButton(onClick = { moreOpen = true }) {
+                Glyph(LibraryGlyph.MORE, stringResource(R.string.library_actions))
+            }
+            DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_open_file)) },
+                    onClick = {
+                        moreOpen = false
+                        onPickVideo()
+                    },
+                )
+                if (access != MediaAccess.NONE) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.library_refresh)) },
+                        onClick = {
+                            moreOpen = false
+                            onRefresh()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchInput(query: String, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.library_search_hint)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        leadingIcon = { Glyph(LibraryGlyph.SEARCH, null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onChange("") }) {
+                    Glyph(LibraryGlyph.CLOSE, stringResource(R.string.library_clear_search))
+                }
+            }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).focusRequester(focus),
+    )
+    LaunchedEffect(focus) { focus.requestFocus() }
+}
+
+@Composable
+private fun AccessNotice(onManage: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.library_partial_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.library_partial_body), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onManage, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.library_review_access))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanProgress(processed: Int) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        val progress = if (processed > 0) {
+            pluralStringResource(R.plurals.library_indexed_count, processed, processed)
+        } else {
+            stringResource(R.string.library_scanning)
+        }
+        Text(progress, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun ScanFailure(onRefresh: () -> Unit) {
+    TextButton(
+        onClick = onRefresh,
+        modifier = Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(stringResource(R.string.library_scan_error))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshContent(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val state = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+        state = state,
+        indicator = {
+            if (!refreshing) {
+                PullToRefreshDefaults.Indicator(
+                    state = state,
+                    isRefreshing = false,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
+        },
+    ) { content() }
+}
+
+@Composable
+private fun FolderCollection(
+    folders: List<VideoFolder>,
+    grid: Boolean,
+    loading: Boolean,
+    onOpen: (VideoFolder) -> Unit,
+    onPickVideo: () -> Unit,
+) {
+    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
+    val gap = Arrangement.spacedBy(8.dp)
+    when {
+        folders.isEmpty() && !loading -> EmptyPanel(
+            icon = LibraryGlyph.FOLDER,
+            title = R.string.library_empty_folders,
+            description = R.string.library_empty_body,
+            action = R.string.library_open_file,
+            onAction = onPickVideo,
+        )
+        grid -> LazyVerticalGrid(
+            columns = GridCells.Adaptive(220.dp),
+            contentPadding = padding,
+            verticalArrangement = gap,
+            horizontalArrangement = gap,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            gridItems(folders, key = VideoFolder::key) {
+                FolderCard(it, showPath = false) { onOpen(it) }
+            }
+        }
+        else -> LazyColumn(
+            contentPadding = padding,
+            verticalArrangement = gap,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(folders, key = VideoFolder::key) {
+                FolderCard(it, showPath = true) { onOpen(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoCollection(
+    repository: VideoRepository,
+    pages: Flow<PagingData<VideoItem>>,
+    grid: Boolean,
+    searching: Boolean,
+    recent: Boolean,
+    scanning: Boolean,
+    onPlay: (VideoItem) -> Unit,
+    onPickVideo: () -> Unit,
+) {
+    val items = pages.collectAsLazyPagingItems()
+    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
+    val gap = Arrangement.spacedBy(10.dp)
+    if (items.itemCount == 0) {
+        when (items.loadState.refresh) {
+            is LoadState.Loading -> {
+                if (!scanning) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+            is LoadState.Error -> EmptyPanel(
+                icon = LibraryGlyph.FILM,
+                title = R.string.library_load_failed,
+                action = R.string.library_retry,
+                onAction = items::retry,
+            )
+            else -> {
+                if (!scanning) {
+                    EmptyPanel(
+                        icon = if (recent) LibraryGlyph.CLOCK else LibraryGlyph.FILM,
+                        title = when {
+                            recent -> R.string.library_empty_recent
+                            searching -> R.string.library_no_results
+                            else -> R.string.library_empty_videos
+                        },
+                        description = if (recent) R.string.library_empty_recent_body else null,
+                        action = if (!searching && !recent) R.string.library_open_file else null,
+                        onAction = onPickVideo,
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    if (grid) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(160.dp),
+            contentPadding = padding,
+            verticalArrangement = gap,
+            horizontalArrangement = gap,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(items.itemCount, key = items.itemKey { it.uri }) { index ->
+                items[index]?.let { VideoCard(it, repository, grid = true) { onPlay(it) } }
+            }
+        }
+    } else {
+        LazyColumn(
+            contentPadding = padding,
+            verticalArrangement = gap,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(items.itemCount, key = items.itemKey { it.uri }) { index ->
+                items[index]?.let { VideoCard(it, repository, grid = false) { onPlay(it) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyPanel(
+    icon: LibraryGlyph,
+    title: Int,
+    description: Int? = null,
+    action: Int? = null,
+    secondaryAction: Int? = null,
+    onAction: () -> Unit = {},
+    onSecondary: () -> Unit = {},
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        item {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.width(360.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Glyph(icon, null, Modifier.padding(20.dp), size = 30.dp)
+                }
+                Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+                if (description != null) {
+                    Text(
+                        stringResource(description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+                if (action != null) {
+                    Button(onClick = onAction) { Text(stringResource(action)) }
+                }
+                if (secondaryAction != null) {
+                    TextButton(onClick = onSecondary) { Text(stringResource(secondaryAction)) }
+                }
+            }
+        }
+    }
+}
+
+internal fun VideoSort.label(): Int = when (this) {
+    VideoSort.NAME -> R.string.library_sort_name
+    VideoSort.DATE -> R.string.library_sort_date
+    VideoSort.DURATION -> R.string.library_sort_duration
+    VideoSort.SIZE -> R.string.library_sort_size
+}

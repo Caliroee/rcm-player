@@ -1,0 +1,316 @@
+package com.rcm.player.player
+
+import android.content.Intent
+import android.os.Bundle
+import android.os.Process
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.rcm.player.RcmApplication
+import com.rcm.player.data.PlaybackState
+import com.rcm.player.settings.AppSettings
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private val app by lazy { application as RcmApplication }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var player: ExoPlayer
+    private lateinit var session: MediaSession
+    private var activeId: String? = null
+    private var activeChoices = VideoChoices()
+    private var hasPlayedItem = false
+    private var lastDuration = 0L
+    private var preferencesReady = false
+    private var preferences = AppSettings()
+    private var choicesReady = false
+
+    @Volatile
+    private var softwareDecoderPreferred = false
+
+    override fun onCreate() {
+        super.onCreate()
+        val codecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
+            MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling).sortedBy {
+                if (softwareDecoderPreferred) !it.softwareOnly else !it.hardwareAccelerated
+            }
+        }
+        val renderers = DefaultRenderersFactory(this)
+            .setMediaCodecSelector(codecSelector)
+            .setEnableDecoderFallback(true)
+        val localData = DefaultDataSource.Factory(this)
+        val playableData = DataSource.Factory { LocalPlaybackDataSource(localData.createDataSource()) }
+        val buffer = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(2_000, 12_000, 600, 900)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+        player = ExoPlayer.Builder(this, renderers)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(playableData))
+            .setLoadControl(buffer)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        player.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
+        player.addListener(playbackListener)
+        session = MediaSession.Builder(this, player).setCallback(sessionCallback).build()
+        scope.launch {
+            app.settingsRepository.settings.collect { updated ->
+                preferences = updated
+                softwareDecoderPreferred = updated.preferSoftwareDecoder
+                preferencesReady = true
+                applyTrackSelections()
+            }
+        }
+        scope.launch {
+            while (true) {
+                delay(5_000)
+                if (player.isPlaying) {
+                    hasPlayedItem = true
+                    saveCurrentProgress()
+                }
+            }
+        }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        player.pause()
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        saveCurrentProgress()
+        scope.cancel()
+        player.removeListener(playbackListener)
+        session.release()
+        player.release()
+        super.onDestroy()
+    }
+
+    private val playbackListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val id = mediaItem?.mediaId
+            if (id == activeId) return
+            activeId = id
+            activeChoices = VideoChoices()
+            hasPlayedItem = id != null && player.isPlaying
+            choicesReady = false
+            lastDuration = 0
+            applyTrackSelections()
+            if (id != null) scope.launch {
+                val saved = app.videoRepository.playback(id)
+                if (activeId != id || choicesReady) return@launch
+                activeChoices = VideoChoices.from(saved)
+                choicesReady = true
+                applyTrackSelections()
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    val resume = saved?.positionMs?.takeIf { saved.durationMs <= 0 || it + 1_500 < saved.durationMs } ?: 0
+                    if (resume > 0 && player.currentPosition < 1_000) player.seekTo(resume)
+                }
+                val subtitle = ExternalSubtitle.fromPreference(saved?.subtitleTrackId)
+                if (subtitle != null && !hasManualSubtitle(subtitle)) {
+                    val readable = withContext(Dispatchers.IO) { readablePlaybackUri(subtitle.uri) }
+                    if (readable && activeId == id && activeChoices.text == subtitle.toPreference() && !hasManualSubtitle(subtitle)) {
+                        attachSubtitle(subtitle)
+                    }
+                }
+            }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) = applyTrackSelections()
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) hasPlayedItem = true else saveCurrentProgress()
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            val oldId = oldPosition.mediaItem?.mediaId
+            if (oldId == activeId && oldId != newPosition.mediaItem?.mediaId && hasPlayedItem) {
+                val position = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
+                saveProgress(oldId, position, lastDuration, activeChoices)
+            } else if (oldId == activeId && reason == Player.DISCONTINUITY_REASON_SEEK && hasPlayedItem) {
+                saveCurrentProgress()
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) lastDuration = player.duration.coerceAtLeast(0)
+            if (playbackState == Player.STATE_ENDED) saveCurrentProgress()
+        }
+    }
+
+    private fun hasManualSubtitle(subtitle: ExternalSubtitle): Boolean =
+        player.currentMediaItem?.localConfiguration?.subtitleConfigurations?.any {
+            it.id == ManualSubtitleTrack && it.uri == subtitle.uri
+        } == true
+
+    private val sessionCallback = object : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val local = controller.uid == Process.myUid()
+            if (!local && !session.isMediaNotificationController(controller) && !controller.isTrusted) {
+                return MediaSession.ConnectionResult.reject()
+            }
+            val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            if (local) {
+                return result.setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(ConfigurePlayback).build(),
+                ).build()
+            }
+            return result.setAvailablePlayerCommands(
+                Player.Commands.Builder().addAll(
+                    Player.COMMAND_PLAY_PAUSE,
+                    Player.COMMAND_STOP,
+                    Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                    Player.COMMAND_GET_METADATA,
+                ).build(),
+            ).build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (controller.uid != Process.myUid() || customCommand != ConfigurePlayback) {
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
+            }
+            if (args.containsKey(AutoAdvanceKey)) player.setPauseAtEndOfMediaItems(!args.getBoolean(AutoAdvanceKey))
+            if (args.getBoolean(RetrySoftwareKey)) {
+                softwareDecoderPreferred = true
+                player.stop()
+                player.prepare()
+                player.play()
+            }
+            if (args.getString(MediaKey) == activeId) {
+                if (args.containsKey(AspectKey)) activeChoices = activeChoices.copy(aspect = args.getString(AspectKey))
+                if (args.containsKey(AudioKey)) activeChoices = activeChoices.copy(audio = args.getString(AudioKey))
+                if (args.containsKey(TextKey)) activeChoices = activeChoices.copy(text = args.getString(TextKey))
+                ExternalSubtitle.fromPreference(args.getString(AttachSubtitleKey))?.let(::attachSubtitle)
+                choicesReady = true
+                applyTrackSelections()
+                saveCurrentProgress(includeUnplayed = true)
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+    }
+
+    private fun attachSubtitle(subtitle: ExternalSubtitle) {
+        val item = player.currentMediaItem ?: return
+        val local = item.localConfiguration ?: return
+        if (subtitle.uri.scheme !in LocalSchemes) return
+        activeChoices = activeChoices.copy(text = subtitle.toPreference())
+        val subtitles = local.subtitleConfigurations.filterNot { it.id == ManualSubtitleTrack }
+        val updated = item.buildUpon().setSubtitleConfigurations(subtitles + subtitle.configuration(manual = true)).build()
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        player.replaceMediaItem(index, updated)
+        player.seekTo(index, position)
+    }
+
+    private fun applyTrackSelections() {
+        val tracks = player.currentTracks
+        val current = player.trackSelectionParameters
+        val builder = current.buildUpon()
+            .setPreferredAudioLanguages(preferences.preferredAudioLanguage, "pt-BR", "pt")
+            .setPreferredTextLanguages(preferences.preferredSubtitleLanguage, "pt-BR", "pt")
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, activeChoices.text == CaptionsOff)
+        for (type in intArrayOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)) {
+            val key = if (type == C.TRACK_TYPE_AUDIO) activeChoices.audio else activeChoices.text
+            val track = tracks.choices(type).firstOrNull { choice ->
+                choice.key == key || (key?.startsWith(ExternalPrefix) == true && choice.format.id == ManualSubtitleTrack)
+            }
+            if (track != null) builder.setOverrideForType(TrackSelectionOverride(track.group.mediaTrackGroup, track.index))
+        }
+        val next = builder.build()
+        if (next != current) player.trackSelectionParameters = next
+    }
+
+    private fun saveCurrentProgress(includeUnplayed: Boolean = false) {
+        if (player.playerError != null || (!hasPlayedItem && !includeUnplayed)) return
+        val id = activeId ?: return
+        if (id != player.currentMediaItem?.mediaId) return
+        val duration = player.duration.takeIf { it > 0 } ?: lastDuration
+        val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
+        if (duration == 0L && !hasPlayedItem && !includeUnplayed) return
+        lastDuration = duration
+        saveProgress(id, position, duration, activeChoices)
+    }
+
+    private fun saveProgress(id: String?, position: Long, duration: Long, choices: VideoChoices) {
+        if (!preferencesReady || preferences.privateMode || id == null) return
+        val repository = app.videoRepository
+        writes.launch {
+            repository.savePlayback(id, position, duration, choices.audio, choices.text, choices.aspect)
+        }
+    }
+
+    private class LocalPlaybackDataSource(private val upstream: DataSource) : DataSource by upstream {
+        override fun open(dataSpec: DataSpec): Long {
+            if (dataSpec.uri.scheme !in LocalSchemes) throw IOException("Unsupported playback URI")
+            return upstream.open(dataSpec)
+        }
+    }
+
+    private data class VideoChoices(val audio: String? = null, val text: String? = null, val aspect: String? = null) {
+        companion object {
+            fun from(saved: PlaybackState?) = VideoChoices(saved?.audioTrackId, saved?.subtitleTrackId, saved?.aspectRatio)
+        }
+    }
+
+    companion object {
+        internal val ConfigurePlayback = SessionCommand("com.rcm.player.CONFIGURE_PLAYBACK", Bundle.EMPTY)
+        internal const val AutoAdvanceKey = "autoAdvance"
+        internal const val MediaKey = "mediaId"
+        internal const val AspectKey = "aspect"
+        internal const val AudioKey = "audio"
+        internal const val TextKey = "text"
+        internal const val AttachSubtitleKey = "attachSubtitle"
+        internal const val RetrySoftwareKey = "softwareRetry"
+        internal const val CaptionsOff = "off"
+        internal const val ManualSubtitleTrack = "rcm-external-subtitle"
+        internal const val ExternalPrefix = "external:"
+        internal val LocalSchemes = setOf("content", "file")
+        private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    }
+}
