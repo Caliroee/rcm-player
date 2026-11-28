@@ -1,10 +1,48 @@
 # RCM Player
 
-Reprodutor Android para arquivos de vídeo locais, com biblioteca por pastas e interface em português e inglês. O APK padrão funciona offline e usa os decodificadores disponíveis no Android.
+**Reprodutor de vídeo local para Android, offline e sem anúncios.**
+
+Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
+
+## Estado do projeto
+
+O **MVP 0.1.0** já compila e roda no POCO X7 Pro. O projeto continua em desenvolvimento, com **50% do escopo estimado para a v1**. O percentual é uma estimativa ponderada pelo trabalho de cada fase. Os extras opcionais ficam fora desse cálculo.
+
+| Etapa | Peso estimado | Estado |
+| --- | ---: | --- |
+| Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
+| Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
+| Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Planejada |
+| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Planejada |
+
+## Como o projeto foi feito
+
+1. **Preparação do ambiente.** Conferi o Android Studio, o JDK e o SDK Android. Autorizei a depuração USB e usei o POCO X7 Pro como primeiro aparelho de teste.
+2. **Observação da referência.** Usei o Mi Video no aparelho para documentar a biblioteca, os gestos e os controles, além de medir tempos de abertura e memória. Essa etapa identificou o que fazia sentido preservar como comportamento, como retomar um vídeo, e o que dispensar, como anúncios, recomendações e conteúdo online.
+3. **Biblioteca local.** Criei o projeto com Gradle Wrapper, Kotlin e Jetpack Compose. O MediaStore fornece os vídeos aos quais o app tem acesso, o Room guarda o índice e o progresso, e o Paging 3 carrega a lista em partes. A interface apresenta pastas, busca, recentes, lista ou grade. A varredura é incremental nas versões compatíveis do Android e as miniaturas usam cache local.
+4. **Player e integrações.** O Media3 ExoPlayer roda em um único `MediaSessionService`, controlado pela interface via `MediaController`. A implementação inclui retomada, navegação na fila da pasta, controles de velocidade, gestos, proporção, orientação, temporizador e seleção de faixas e legendas. Outros apps podem enviar vídeos locais pelo `ACTION_VIEW`.
+5. **Validação do MVP.** Instalei o APK debug no POCO e verifiquei busca, miniaturas, Recentes, reprodução, retomada, mudança para paisagem e abertura via `content://` e `file://`. Quatro testes unitários passaram. O build release de verificação ficou em cerca de **3,1 MB** após a redução com R8. [Resultados e método de testes](docs/TESTES.md)
+
+## O que falta para a v1
+
+- **Fase 3.** Seleção de pastas pelo SAF, vídeos ocultos, filtros com motivos visíveis, Picture-in-Picture (PiP) e áudio em segundo plano.
+- **Fase 4.** Medições comparáveis com a referência, testes em aparelhos de entrada e emuladores, TalkBack e fontes grandes, revisão de compatibilidade, backup de preferências e APK release assinado.
+- **Validação em aberto.** O acesso parcial e a seleção de faixas e legendas ainda precisam de amostras dedicadas. A fila do MediaStore segue a pasta do vídeo. Uma abertura pelo caminho `file://` guarda sua própria posição.
+
+## Stack
+
+Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)
 
 ## Compilar
 
-Abra o projeto no Android Studio Rabbit 2 ou versão compatível com AGP 9.5. No **SDK Manager**, selecione **Android SDK Platform 37.2**, **Android SDK Build-Tools 37.0.0** e **Android SDK Platform-Tools**. Use o JDK integrado ao Studio para o Gradle ou configure um JDK compatível, a partir do 17. A primeira sincronização baixa o Gradle Wrapper e as dependências de compilação.
+Clone o repositório e abra a pasta no Android Studio Rabbit 2 ou uma versão compatível com AGP 9.5.
+
+```sh
+git clone https://github.com/Caliroee/rcm-player.git
+cd rcm-player
+```
+
+No **SDK Manager**, instale **Android SDK Platform 37.2**, **Android SDK Build-Tools 37.0.0** e **Android SDK Platform-Tools**. Use o JDK integrado do Studio ou um JDK compatível a partir do 17. A primeira sincronização baixa o Gradle Wrapper e as dependências de compilação.
 
 No Windows, rode o comando no PowerShell.
 
@@ -20,7 +58,7 @@ No macOS ou Linux, use o wrapper do shell.
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-O APK de teste fica em `app/build/outputs/apk/debug/app-debug.apk`. A variante de teste usa `com.rcm.player.debug` e a variante release usa `com.rcm.player`, o que permite instalar as duas no mesmo aparelho. O Android 8.0 (API 26) é o mínimo suportado.
+O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de teste é `com.rcm.player.debug` e o pacote release é `com.rcm.player`, para que as duas versões possam coexistir. O Android 8.0 (API 26) é o mínimo suportado.
 
 ## Instalar no aparelho
 
@@ -37,17 +75,19 @@ Abra o RCM Player e conceda acesso aos vídeos para indexar a biblioteca. No And
 
 Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e selecione **RCM Player**. Quando o seletor do Android oferecer a opção **Sempre**, ela fixa a escolha para aquele tipo de abertura. Se outro app já abrir o vídeo diretamente, consulte **Abrir por padrão** nas configurações desse app e redefina a associação quando o aparelho oferecer essa opção. A tela de configurações do RCM Player inclui ajuda para esse fluxo.
 
-## Uso e permissões
+## Uso, privacidade e referências
 
 - A biblioteca lê o índice de vídeos do Android. Pastas, lista ou grade, busca e recentes usam o catálogo local. Posição e escolhas por vídeo ficam no aparelho.
 - Use o menu do player para escolher faixas e legendas. A busca automática de uma legenda externa usa os arquivos vizinhos que a origem permite ler. A escolha manual pelo seletor cobre as demais origens.
 - As permissões de mídia dão acesso à biblioteca. O controle de volume por gesto usa o volume de mídia do Android e o player usa `WAKE_LOCK` durante a reprodução. As permissões de serviço são da sessão de mídia.
-- O manifesto do app exclui `INTERNET` e desabilita o backup automático. A arte original do ícone é usada também na tela Sobre.
-- SAF para pastas, vídeos ocultos, tela de filtros, PiP e reprodução só de áudio em segundo plano estão previstos para a fase 3.
+- O manifesto exclui `INTERNET` e desabilita o backup automático. A tela **Sobre** mostra o ícone original e inclui os avisos das dependências para consulta offline.
+- As capturas do aparelho ficam em `docs/refs/`, fora do Git. Os relatórios descrevem o que foi observado e medido mesmo quando a captura vinculada só existe na cópia local.
 
-## Projeto
+## Documentação
 
 - [Arquitetura e fases](docs/ARQUITETURA.md)
 - [Análise do Mi Video no POCO](docs/ANALISE_REFERENCIA.md)
 - [Proposta do scanner e dos filtros](docs/FILTROS.md)
-- [Plano de testes](docs/TESTES.md)
+- [Plano e resultados de testes](docs/TESTES.md)
+
+**— RCM**
