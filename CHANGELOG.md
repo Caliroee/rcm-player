@@ -1,0 +1,51 @@
+# Histórico de versões do RCM Player
+
+## 0.2.0
+
+**29 de novembro de 2026 · Prévia de desenvolvimento**
+
+A 0.2.0 amplia a biblioteca local com pastas escolhidas pelo usuário, filtros explicáveis e vídeos ocultos. A reprodução ganha janela flutuante e um modo independente de áudio em segundo plano. O app continua offline e sem anúncios.
+
+[Comparar todo o código de 0.1.0 e 0.2.0](https://github.com/Caliroee/rcm-player/compare/v0.1.0...v0.2.0)
+
+### Biblioteca e scanner
+
+- **Pastas monitoradas.** Em **Configurações → Pastas monitoradas**, o seletor do Android concede acesso de leitura persistente a pastas específicas via Storage Access Framework (SAF). A tela mostra a contagem de vídeos elegíveis e permite controlar a recursão, desativar pastas ou excluir subpastas. O modo avançado começa desligado e depende de autorização manual do Android.
+- **Catálogo unificado.** O MediaStore, as árvores SAF e o armazenamento compartilhado autorizado usam o mesmo índice. O repositório busca correspondência pelo caminho quando disponível e usa nome, tamanho e data como alternativa em correspondências inequívocas. A migração Room 1→2 preserva o progresso de reprodução.
+- **Ocultos e filtros.** O perfil Padrão usa 3 segundos e 200 kB como limites iniciais. Também estão disponíveis Rigoroso, Mostrar tudo e Personalizado. **Itens filtrados** informa os motivos e permite salvar **Sempre mostrar**, **Sempre esconder** ou **Usar regra do perfil**. Vídeos em caminhos iniciados por ponto ou em pastas com `.nomedia` dependem da fonte autorizada e da opção de exibição. Status e Stories têm uma opção própria, desligada por padrão.
+- **Atualização.** O scanner reaproveita metadados quando URI, tamanho e data continuam válidos. A atualização manual, a observação do MediaStore e o trabalho periódico do WorkManager mantêm o índice atualizado. O Android define quando pode executar a tarefa periódica.
+
+### Player
+
+- **Picture-in-Picture (PiP).** O botão do player abre uma janela flutuante em aparelhos compatíveis. A entrada automática ao sair do app é opcional. Os controles disponíveis variam conforme o limite de ações do aparelho e a fila. Fechar a janela encerra a reprodução.
+- **Áudio em segundo plano.** Em **Configurações → PiP e segundo plano**, a opção de continuar só o áudio mantém a mesma sessão, desativa a trilha de vídeo e permite voltar ao player pela notificação na posição atual. PiP automático e áudio em segundo plano começam desligados.
+- **Legendas vizinhas.** A descoberta automática passa a procurar legendas com o mesmo nome-base também nas pastas autorizadas, conforme o acesso oferecido pela origem.
+
+### Código novo no checkout 0.2.0
+
+**Fontes em lotes.** O catálogo usa esse contrato para receber registros aos poucos das três fontes. [Interface `VideoSource`](app/src/main/java/com/rcm/player/data/VideoSource.kt) · [Implementação SAF](app/src/main/java/com/rcm/player/data/DocumentTreeVideoSource.kt)
+
+```kotlin
+internal interface VideoSource {
+    suspend fun read(scope: SourceScope, onBatch: suspend (List<VideoRecord>) -> Unit)
+}
+```
+
+**Filtros e migração.** O [`FilterPipeline`](app/src/main/java/com/rcm/player/data/filter/FilterPipeline.kt) decide a visibilidade e os motivos a partir das regras e dos metadados disponíveis. O [`CatalogScanner`](app/src/main/java/com/rcm/player/data/CatalogScanner.kt) aplica a decisão e enriquece itens que exigem inspeção. A [migração do banco](app/src/main/java/com/rcm/player/data/VideoDatabase.kt) e as [consultas do catálogo](app/src/main/java/com/rcm/player/data/CatalogQueries.kt) cuidam dos registros persistidos e da deduplicação. As [telas de configuração](app/src/main/java/com/rcm/player/ui/CatalogSettings.kt) expõem essas escolhas, com cobertura em [18 testes de filtros](app/src/test/java/com/rcm/player/data/filter/FilterPipelineTest.kt).
+
+**Reprodução em segundo plano.** Na seleção de faixas, o [`PlaybackService`](app/src/main/java/com/rcm/player/player/PlaybackService.kt) usa a disponibilidade da saída de vídeo para desativar vídeo e texto quando apropriado. A [implementação do PiP](app/src/main/java/com/rcm/player/player/PlayerPictureInPicture.kt) gerencia a janela e as ações do sistema.
+
+```kotlin
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoOutputAvailable)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !videoOutputAvailable || activeChoices.text == CaptionsOff)
+```
+
+### Validação e pontos em aberto
+
+O app foi atualizado por cima da 0.1.0 no POCO. Nele foram verificados SAF, recursão, deduplicação, ocultos, exceções de filtro e PiP manual. No emulador Android 17, o PiP automático e o áudio com a tela apagada passaram pelos testes. Os 22 testes unitários passaram, e o APK release de verificação ficou em cerca de **3,27 MB**. A validação com restrições de bateria do HyperOS, as APIs 26–30 e o acesso avançado com SD ou OTG seguem no plano de testes. A assinatura do APK de distribuição entra na fase 4. [Relatório de testes](docs/TESTES.md) · [Roadmap](docs/ROADMAP.md)
+
+## 0.1.0
+
+Primeiro MVP instalável. Incluiu biblioteca de vídeos do MediaStore com pastas, busca, recentes, ordenação, lista e grade. O player Media3 já oferecia retomada, gestos, velocidade, faixas de áudio e legendas, mudança de proporção e orientação, temporizador e abertura por outros apps. Quatro testes unitários passaram, e a compilação release de verificação ficou em cerca de **3,1 MB**. [Código da 0.1.0](https://github.com/Caliroee/rcm-player/tree/v0.1.0)
+
+**— RCM**

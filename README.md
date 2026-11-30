@@ -15,6 +15,17 @@ O **RCM Player 0.2.0** já compila e roda no POCO X7 Pro. O projeto continua em 
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
 | Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Planejada |
 
+## O que mudou da 0.1.0 para a 0.2.0
+
+| Área | 0.1.0 | 0.2.0 |
+| --- | --- | --- |
+| Biblioteca | Catálogo local pelo MediaStore, com pastas, busca e recentes. | Pastas escolhidas pelo seletor do Android, modo avançado opcional e deduplicação entre fontes. |
+| Organização | A biblioteca listava os vídeos indexados pelo Android. | Controle de pastas e subpastas, opção de mostrar ocultos, perfis de filtro, motivos de exclusão e exceções por vídeo. |
+| Reprodução fora do player | Reprodução em primeiro plano. | Janela flutuante manual ou automática e opção independente de continuar só com o áudio. |
+| Validação | 4 testes unitários. | 22 testes unitários, incluindo 18 de filtros, com atualização do app validada no POCO. |
+
+[Notas da 0.2.0 com trechos de código](CHANGELOG.md#020) · [Diff completo entre as versões](https://github.com/Caliroee/rcm-player/compare/v0.1.0...v0.2.0) · [Roadmap até a v1 e além](docs/ROADMAP.md)
+
 ## Telas do MVP
 
 Capturas do RCM Player em um emulador, com vídeo sintético de demonstração.
@@ -35,10 +46,9 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 6. **Fontes e filtros.** Ampliei o catálogo com pastas escolhidas no seletor do Android e acesso avançado opcional. O Room migra o índice e preserva o histórico, o scanner reaproveita metadados dos arquivos conhecidos e a tela **Itens filtrados** mostra os motivos e permite escolher exceções. O WorkManager agenda atualizações locais. [Regras e perfis](docs/FILTROS.md)
 7. **Reprodução fora da tela do player.** Acrescentei a janela flutuante e o áudio em segundo plano. Ambos usam a sessão existente. Quando só o áudio continua tocando, o player desativa a faixa de vídeo e volta a exibi-la na posição atual ao reabrir a tela.
 
-## O que falta para a v1
+## Próxima etapa
 
-- **Fase 4.** Medições comparáveis com a referência, testes em aparelhos de entrada e emuladores, TalkBack e fontes grandes, revisão de compatibilidade, backup de preferências e APK release assinado.
-- **Validação em aberto.** O acesso parcial e a seleção de faixas e legendas ainda precisam de amostras dedicadas. A fila do MediaStore segue a pasta do vídeo. Uma abertura pelo caminho `file://` guarda sua própria posição.
+A fase 4 cobre desempenho em aparelhos de entrada, compatibilidade, TalkBack e fonte a 200%, backup e restauração local de preferências e a entrega do APK release assinado. O [roadmap](docs/ROADMAP.md) detalha os critérios da v1 e os recursos em avaliação para depois dela.
 
 ## Stack
 
@@ -98,6 +108,8 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 
 ## Documentação
 
+- [Histórico de versões e código novo](CHANGELOG.md)
+- [Roadmap, critérios de entrega e recursos futuros](docs/ROADMAP.md)
 - [Arquitetura e fases](docs/ARQUITETURA.md)
 - [Análise do Mi Video no POCO](docs/ANALISE_REFERENCIA.md)
 - [Scanner e filtros](docs/FILTROS.md)
