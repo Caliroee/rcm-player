@@ -84,4 +84,23 @@ Na instalação de teste, usar `adb install -r` para atualizar a mesma variante 
 
 A amostra do RCM Player usa o build debug. A abertura ocorreu antes da concessão da biblioteca e as telas de memória correspondem a Pastas no RCM Player e Todos os vídeos no Mi Video. A comparação de desempenho controlada, incluindo primeiro quadro, permanece na fase 4.
 
-A fila de reprodução de itens do MediaStore nesta versão segue a pasta do vídeo escolhido. Ainda é preciso validar o seletor de acesso parcial, faixas e legendas com amostras dedicadas, a matriz de versões do Android e os controles de acessibilidade. PiP, áudio em segundo plano, pastas SAF e o scanner de filtros são escopo da fase 3.
+A fila de reprodução de itens do MediaStore na versão 0.1.0 segue a pasta do vídeo escolhido. O seletor de acesso parcial, a matriz de faixas e legendas, as demais versões do Android e os controles de acessibilidade ainda exigem validação dedicada.
+
+## Execução da fase 3 em 29/11/2026
+
+`assembleDebug`, `testDebugUnitTest` e `assembleRelease` passaram. Os 22 testes incluem 18 novos casos de filtros. Uma verificação em SQLite com registros sintéticos confirmou a migração Room 1→2, a preservação do progresso, a deduplicação quando duas fontes leem o mesmo vídeo e a remoção da fonte revogada das consultas.
+
+| Verificação | Resultado |
+| --- | --- |
+| Atualização no POCO | O APK debug 0.2.0 foi instalado sobre 0.1.0. Duas aberturas a frio feitas após instalações registraram 1.093 ms e 1.182 ms, em condições exploratórias. |
+| SAF e recursão | A pasta sintética foi selecionada no seletor do Android e permaneceu autorizada após reinstalar o APK debug. Com a recursão ligada, o contador de vídeos elegíveis passou de dois para três. |
+| Deduplicação | Um WebM presente no MediaStore e na pasta SAF apareceu uma única vez na busca do POCO. |
+| Ocultos | No POCO, a busca encontrou o WebM em uma pasta com ponto e o WebM sob `.nomedia` ao ligar a opção. Os dois apresentaram o selo **Oculto** e desapareceram da busca quando a opção voltou a ficar desligada. |
+| Filtros | Um WebM de 1,36 s apareceu com os motivos dos limiares do perfil Padrão e saiu da lista de filtrados após selecionar **Sempre mostrar**. |
+| PiP manual | O Android registrou a janela fixada no POCO. No emulador API 37, os controles do sistema retomaram e pausaram a reprodução e fechar a janela encerrou o item. |
+| PiP automático | No emulador API 37, pressionar Home com a opção ativa abriu a janela. Fechar o PiP interrompeu a reprodução inclusive com áudio em segundo plano habilitado. |
+| Áudio em segundo plano | No emulador API 37, a sessão continuou em reprodução ao sair do app e com a tela em repouso. A notificação retornou à mesma atividade com a reprodução avançada para a posição atual. A amostra usou o decodificador de software depois de falhar no decodificador VP8 do emulador. |
+| Atualização agendada | O Android registrou o agendamento do WorkManager para o RCM Player. A execução periódica depende da janela de agendamento e da bateria. |
+| APKs | Debug de cerca de 19,9 MB com assinatura verificada. Release de verificação de cerca de 3,27 MB, sem assinatura de distribuição. Os dois APKs foram inspecionados e não incluem `INTERNET` nem `ACCESS_NETWORK_STATE`. |
+
+Os arquivos usados no POCO são sintéticos e ficam em `Movies/_teste_player`. Capturas brutas e hierarquias da interface são mantidas localmente. A validação com restrições de bateria do HyperOS, o acesso avançado com concessão manual, a montagem de SD/OTG e a compatibilidade de PiP nas APIs 26–30 ainda estão em aberto. O comparativo de desempenho controlado permanece na fase 4.

@@ -6,13 +6,13 @@ Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre 
 
 ## Estado do projeto
 
-O **MVP 0.1.0** já compila e roda no POCO X7 Pro. O projeto continua em desenvolvimento, com **50% do escopo estimado para a v1**. O percentual é uma estimativa ponderada pelo trabalho de cada fase. Os extras opcionais ficam fora desse cálculo.
+O **RCM Player 0.2.0** já compila e roda no POCO X7 Pro. O projeto continua em desenvolvimento, com **80% do escopo estimado para a v1 implementado**. O percentual combina os pesos das fases. Os extras opcionais ficam fora desse cálculo.
 
 | Etapa | Peso estimado | Estado |
 | --- | ---: | --- |
 | Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
 | Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
-| Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Planejada |
+| Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
 | Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Planejada |
 
 ## Telas do MVP
@@ -32,16 +32,17 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 3. **Biblioteca local.** Criei o projeto com Gradle Wrapper, Kotlin e Jetpack Compose. O MediaStore fornece os vídeos aos quais o app tem acesso, o Room guarda o índice e o progresso, e o Paging 3 carrega a lista em partes. A interface apresenta pastas, busca, recentes, lista ou grade. A varredura é incremental nas versões compatíveis do Android e as miniaturas usam cache local.
 4. **Player e integrações.** O Media3 ExoPlayer roda em um único `MediaSessionService`, controlado pela interface via `MediaController`. A implementação inclui retomada, navegação na fila da pasta, controles de velocidade, gestos, proporção, orientação, temporizador e seleção de faixas e legendas. Outros apps podem enviar vídeos locais pelo `ACTION_VIEW`.
 5. **Validação do MVP.** Instalei o APK debug no POCO e verifiquei busca, miniaturas, Recentes, reprodução, retomada, mudança para paisagem e abertura via `content://` e `file://`. Quatro testes unitários passaram. O build release de verificação ficou em cerca de **3,1 MB** após a redução com R8. [Resultados e método de testes](docs/TESTES.md)
+6. **Fontes e filtros.** Ampliei o catálogo com pastas escolhidas no seletor do Android e acesso avançado opcional. O Room migra o índice e preserva o histórico, o scanner reaproveita metadados dos arquivos conhecidos e a tela **Itens filtrados** mostra os motivos e permite escolher exceções. O WorkManager agenda atualizações locais. [Regras e perfis](docs/FILTROS.md)
+7. **Reprodução fora da tela do player.** Acrescentei a janela flutuante e o áudio em segundo plano. Ambos usam a sessão existente. Quando só o áudio continua tocando, o player desativa a faixa de vídeo e volta a exibi-la na posição atual ao reabrir a tela.
 
 ## O que falta para a v1
 
-- **Fase 3.** Seleção de pastas pelo SAF, vídeos ocultos, filtros com motivos visíveis, Picture-in-Picture (PiP) e áudio em segundo plano.
 - **Fase 4.** Medições comparáveis com a referência, testes em aparelhos de entrada e emuladores, TalkBack e fontes grandes, revisão de compatibilidade, backup de preferências e APK release assinado.
 - **Validação em aberto.** O acesso parcial e a seleção de faixas e legendas ainda precisam de amostras dedicadas. A fila do MediaStore segue a pasta do vídeo. Uma abertura pelo caminho `file://` guarda sua própria posição.
 
 ## Stack
 
-Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)
+Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore, WorkManager e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)
 
 ## Compilar
 
@@ -87,7 +88,9 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 
 ## Uso, privacidade e referências
 
-- A biblioteca lê o índice de vídeos do Android. Pastas, lista ou grade, busca e recentes usam o catálogo local. Posição e escolhas por vídeo ficam no aparelho.
+- Em **Configurações → Pastas monitoradas**, escolha pastas adicionais ou controle sua inclusão e recursão. O modo avançado exige uma concessão manual no Android e começa desligado.
+- Em **Filtros da biblioteca**, escolha um perfil ou edite os limites. Use **Mostrar vídeos ocultos** para incluir itens escondidos. Pastas com ponto ou `.nomedia` dependem da fonte e do acesso concedido. Em **Itens filtrados**, veja os motivos e defina exceções por vídeo.
+- Em **PiP e segundo plano**, habilite separadamente a janela flutuante ao sair e a reprodução só de áudio. A janela flutuante também pode ser aberta pelo botão do player nos aparelhos compatíveis.
 - Use o menu do player para escolher faixas e legendas. A busca automática de uma legenda externa usa os arquivos vizinhos que a origem permite ler. A escolha manual pelo seletor cobre as demais origens.
 - As permissões de mídia dão acesso à biblioteca. O controle de volume por gesto usa o volume de mídia do Android e o player usa `WAKE_LOCK` durante a reprodução. As permissões de serviço são da sessão de mídia.
 - O manifesto exclui `INTERNET` e desabilita o backup automático. A tela **Sobre** mostra o ícone original e inclui os avisos das dependências para consulta offline.
@@ -97,7 +100,7 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 
 - [Arquitetura e fases](docs/ARQUITETURA.md)
 - [Análise do Mi Video no POCO](docs/ANALISE_REFERENCIA.md)
-- [Proposta do scanner e dos filtros](docs/FILTROS.md)
+- [Scanner e filtros](docs/FILTROS.md)
 - [Plano e resultados de testes](docs/TESTES.md)
 
 **— RCM**

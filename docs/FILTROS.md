@@ -1,6 +1,6 @@
 # Filtros da biblioteca
 
-Proposta das fases 0 e 1. O scanner começa com o MediaStore na fase 2. A fase 3 acrescenta SAF, modo avançado, ocultos e a tela de itens filtrados. Os filtros alteram a visibilidade na biblioteca e guardam a decisão no banco local.
+A fase 3 amplia o scanner do MediaStore com pastas SAF, modo avançado, ocultos e a tela **Itens filtrados**. Em **Configurações → Filtros da biblioteca** é possível escolher o perfil, editar limites e incluir Status e Stories. Os filtros alteram a visibilidade na biblioteca. As exceções por vídeo ficam no banco local.
 
 ## Perfis
 
@@ -47,7 +47,7 @@ A tela **Itens filtrados** guarda o motivo principal e os demais motivos conheci
 | `BELOW_MIN_SIZE` | Tamanho conhecido inferior ao limiar ativo |
 | `BELOW_MIN_RESOLUTION` | Menor lado conhecido abaixo do limiar ativo |
 
-As regras de caminho comparam segmentos completos ou prefixos explicitamente previstos e ignoram maiúsculas e minúsculas para reconhecimento de padrões. A comparação glob usa caminhos relativos à fonte e `/` como separador, com `*` limitado ao segmento, `**` para múltiplos segmentos e `?` para um caractere. Uma regra para `cache` mantém `Cacheados`, por exemplo. `Android/media` pode conter vídeos do usuário e recebe classificação por subpasta, com a mesma seleção de fonte aplicada aos demais caminhos.
+As regras de caminho ignoram diferenças de maiúsculas e minúsculas. Use caminhos relativos à fonte e `/` como separador. `*` corresponde a zero ou mais caracteres do segmento, `**` em um segmento próprio percorre níveis de pasta e `?` corresponde a um caractere. O segmento `cache` preserva uma pasta chamada `Cacheados`. `Android/media` pode conter vídeos do usuário e recebe classificação por subpasta.
 
 Gravações de tela identificadas por contexto conhecido ficam fora das heurísticas de animação, clipes de Motion Photo e recursos de apps. Seguem os limiares que o usuário ativar e as exclusões que cadastrar. Para clipes curtos sem sinais de Motion Photo, a duração só aciona o limiar do perfil. Suporte à reprodução é avaliado separadamente. O app pode listar um arquivo com faixa de vídeo reconhecida e informar que aquele contêiner, perfil ou codec depende do aparelho. MOV, AVI, 3G2, M2TS/MTS, FLV, WMV e OGV entram na matriz de confirmação de compatibilidade. [Formatos do ExoPlayer](https://developer.android.com/media/media3/exoplayer/supported-formats)
 
@@ -62,6 +62,8 @@ Gravações de tela identificadas por contexto conhecido ficam fora das heuríst
 5. No MediaStore API 30 ou superior, manter versão e geração por volume e consultar `GENERATION_MODIFIED` com limite superior capturado no começo do lote. Avançar o ponto de sincronização junto da persistência dos resultados. Usar `ContentObserver` com agregação de eventos para atualização incremental. Reconciliar IDs para detectar remoções, com enumeração leve em API 26–29, ao mudar o escopo ou quando a versão do índice mudar. Uma fonte temporariamente indisponível e um arquivo removido geram estados diferentes. O scanner também é acionado na abertura, por atualização manual e por trabalho único do WorkManager sujeito a orçamento de execução do Android. [MediaStore](https://developer.android.com/reference/android/provider/MediaStore) · [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager)
 
 ## Testes de aceitação
+
+O `FilterPipelineTest` cobre as regras puras em 18 testes, incluindo controles negativos, perfis, limites, ocultos, motivos e exceções. O teste de integração no dispositivo usa mídia sintética para exercitar as permissões e a leitura de arquivos.
 
 | Área | Casos unitários e de integração planejados |
 | --- | --- |
