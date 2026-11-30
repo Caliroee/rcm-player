@@ -16,6 +16,7 @@ import com.rcm.player.data.filter.FilterConfig
 import com.rcm.player.data.filter.FilterReason
 import com.rcm.player.data.filter.FilterStatus
 import com.rcm.player.data.filter.ItemOverride
+import com.rcm.player.performance.PerformanceController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,10 +45,11 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import java.util.concurrent.atomic.AtomicLong
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class VideoRepository(
+class VideoRepository internal constructor(
     context: Context,
     filterSettings: Flow<FilterConfig>,
     allFilesEnabled: Flow<Boolean>,
+    performance: PerformanceController,
 ) {
     private val appContext = context.applicationContext
     private val database by lazy {
@@ -59,9 +61,9 @@ class VideoRepository(
     private val media = MediaStoreVideoSource(appContext)
     private val documents = DocumentTreeVideoSource(appContext)
     private val files = LocalFileVideoSource(appContext)
-    private val scanner by lazy { CatalogScanner(database, appContext) }
-    private val thumbnails by lazy { VideoThumbnailCache(appContext) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scanner by lazy { CatalogScanner(database, appContext, performance) }
+    private val thumbnails by lazy { VideoThumbnailCache(appContext, performance, scope) }
     private val preferences = combine(filterSettings, allFilesEnabled, ::CatalogPreferences)
         .stateIn(scope, SharingStarted.Eagerly, null)
     private val scanLock = Mutex()
@@ -544,6 +546,8 @@ class VideoRepository(
             for (alias in aliases) dao.savePlayback(state.copy(uri = alias.uri))
         }
     }
+
+    suspend fun clearThumbnailCache(): Boolean = thumbnails.clear()
 
     suspend fun thumbnail(item: VideoItem): Bitmap? {
         val record = dao.record(item.uri)?.takeIf(::available) ?: return null

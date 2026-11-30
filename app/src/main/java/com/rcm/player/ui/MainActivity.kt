@@ -23,20 +23,27 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.paging.cachedIn
+import androidx.annotation.StringRes
 import com.rcm.player.R
 import com.rcm.player.RcmApplication
 import com.rcm.player.data.MediaAccess
 import com.rcm.player.data.VideoFolder
 import com.rcm.player.data.VideoRepository
+import com.rcm.player.data.diagnostics.LocalPlaybackDiagnostics
 import com.rcm.player.data.filter.FilterConfig
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.player.PlayerActivity
+import com.rcm.player.performance.PerformancePolicy
 import com.rcm.player.scan.CatalogRescanWorker
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.settings.SettingsRepository
+import com.rcm.player.settings.SettingsBackup
+import com.rcm.player.settings.InvalidSettingsBackupException
+import com.rcm.player.settings.UnsupportedSettingsBackupVersionException
 import com.rcm.player.settings.currentMediaAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,6 +52,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     private var hasRequestedAccess = false
@@ -53,7 +61,13 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as RcmApplication
-                LibraryViewModel(app.videoRepository, app.settingsRepository)
+                LibraryViewModel(
+                    app.videoRepository,
+                    app.settingsRepository,
+                    app.performance.state,
+                    SettingsBackup(app, app.settingsRepository),
+                    app.playbackDiagnostics,
+                )
             }
         }
     }
@@ -192,14 +206,28 @@ internal data class VideoListRequest(
     val recent: Boolean = false,
 )
 
+internal data class SettingsOperation(
+    val running: Boolean = false,
+    @StringRes val message: Int? = null,
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LibraryViewModel(
     val repository: VideoRepository,
     private val preferences: SettingsRepository,
+    val performance: StateFlow<PerformancePolicy>,
+    private val backup: SettingsBackup,
+    private val diagnostics: LocalPlaybackDiagnostics,
 ) : ViewModel() {
     private val mediaAccess = MutableStateFlow(MediaAccess.NONE)
     private val request = MutableStateFlow(VideoListRequest())
+    private val backupOperation = MutableStateFlow(SettingsOperation())
+    private val cacheOperation = MutableStateFlow(SettingsOperation())
+    private val diagnosticOperation = MutableStateFlow(SettingsOperation())
     val access = mediaAccess.asStateFlow()
+    val backupStatus = backupOperation.asStateFlow()
+    val cacheStatus = cacheOperation.asStateFlow()
+    val diagnosticStatus = diagnosticOperation.asStateFlow()
     val scanState = repository.scanState
     val monitoredFolders = repository.monitoredFolders
     val filteredVideos = repository.filteredVideos().cachedIn(viewModelScope)
@@ -237,6 +265,55 @@ internal class LibraryViewModel(
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { preferences.update(transform) }
+    }
+
+    fun clearThumbnailCache() {
+        runSettingsOperation(cacheOperation, R.string.phase4_cache_cleared, R.string.phase4_cache_error) {
+            if (!repository.clearThumbnailCache()) throw IOException("Thumbnail cache cleanup failed")
+        }
+    }
+
+    fun exportSettings(uri: Uri) {
+        runSettingsOperation(backupOperation, R.string.phase4_backup_saved, R.string.phase4_backup_error) {
+            backup.exportTo(uri)
+        }
+    }
+
+    fun restoreSettings(uri: Uri) {
+        runSettingsOperation(backupOperation, R.string.phase4_backup_restored, R.string.phase4_backup_error) {
+            backup.restoreFrom(uri)
+        }
+    }
+
+    fun exportDiagnostics(uri: Uri) {
+        runSettingsOperation(diagnosticOperation, R.string.phase4_diagnostics_saved, R.string.phase4_backup_error) {
+            diagnostics.exportTo(uri)
+        }
+    }
+
+    private fun runSettingsOperation(
+        state: MutableStateFlow<SettingsOperation>,
+        @StringRes success: Int,
+        @StringRes failure: Int,
+        action: suspend () -> Unit,
+    ) {
+        if (state.value.running) return
+        state.value = SettingsOperation(running = true)
+        viewModelScope.launch {
+            val result = try {
+                action()
+                success
+            } catch (_: InvalidSettingsBackupException) {
+                R.string.phase4_backup_invalid
+            } catch (_: UnsupportedSettingsBackupVersionException) {
+                R.string.phase4_backup_version
+            } catch (_: IOException) {
+                failure
+            } catch (_: SecurityException) {
+                failure
+            }
+            state.value = SettingsOperation(message = result)
+        }
     }
 
     fun updateFilter(transform: (FilterConfig) -> FilterConfig) {

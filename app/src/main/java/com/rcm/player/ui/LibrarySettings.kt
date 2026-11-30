@@ -66,6 +66,7 @@ private enum class ChoiceDialog {
 
 @Composable
 internal fun SettingsContent(
+    model: LibraryViewModel,
     page: SettingsSection,
     settings: AppSettings,
     access: MediaAccess,
@@ -85,6 +86,7 @@ internal fun SettingsContent(
         SettingsSection.ABOUT -> AboutContent(onLicenses)
         SettingsSection.LICENSES -> LicensesContent()
         SettingsSection.OVERVIEW -> SettingsOverview(
+            model,
             settings,
             access,
             onUpdate,
@@ -102,6 +104,7 @@ internal fun SettingsContent(
 
 @Composable
 private fun SettingsOverview(
+    model: LibraryViewModel,
     settings: AppSettings,
     access: MediaAccess,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
@@ -116,6 +119,8 @@ private fun SettingsOverview(
 ) {
     val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<ChoiceDialog?>(null) }
+    val backupPicker = rememberBackupPicker(model)
+    val exportDiagnostics = rememberDiagnosticsPicker(model)
     SettingsList {
         item {
             PreferenceGroup(R.string.library_settings_library) {
@@ -156,13 +161,19 @@ private fun SettingsOverview(
                     description = stringResource(R.string.library_seconds, settings.seekSeconds),
                     onClick = { dialog = ChoiceDialog.SEEK },
                 )
-                HorizontalDivider()
+            }
+        }
+        item {
+            PreferenceGroup(R.string.phase4_video_settings) {
                 ToggleSetting(
                     title = stringResource(R.string.library_software_decoding),
                     checked = settings.preferSoftwareDecoder,
                     onChange = { value -> onUpdate { it.copy(preferSoftwareDecoder = value) } },
                 )
-                HorizontalDivider()
+            }
+        }
+        item {
+            PreferenceGroup(R.string.phase4_audio_settings) {
                 SettingRow(
                     title = stringResource(R.string.library_preferred_audio),
                     description = stringResource(languageLabel(settings.preferredAudioLanguage)),
@@ -305,6 +316,9 @@ private fun SettingsOverview(
             }
         }
         item {
+            PerformanceSettings(model, settings)
+        }
+        item {
             PreferenceGroup(R.string.library_privacy) {
                 ToggleSetting(
                     title = stringResource(R.string.library_private_mode),
@@ -312,7 +326,12 @@ private fun SettingsOverview(
                     checked = settings.privateMode,
                     onChange = { value -> onUpdate { it.copy(privateMode = value) } },
                 )
+                HorizontalDivider()
+                DiagnosticSettings(model, exportDiagnostics)
             }
+        }
+        item {
+            BackupSettings(model, backupPicker)
         }
         item {
             PreferenceGroup(R.string.library_settings_help) {

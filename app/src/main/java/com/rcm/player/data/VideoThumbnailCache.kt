@@ -1,6 +1,5 @@
 package com.rcm.player.data
 
-import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,36 +9,73 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.util.LruCache
 import android.util.Size
+import com.rcm.player.performance.BytesPerMb
+import com.rcm.player.performance.PerformanceController
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
-internal class VideoThumbnailCache(private val context: Context) {
-    private val activityManager = context.getSystemService(ActivityManager::class.java)
-    private val lowRam = activityManager?.isLowRamDevice == true
-    private val memoryLimit = ((activityManager?.memoryClass ?: 64) * 1_048_576L / 32)
-        .coerceIn(1_048_576, 12_582_912).toInt()
-    private val memory = object : LruCache<String, Bitmap>(memoryLimit) {
+internal class VideoThumbnailCache(
+    private val context: Context,
+    private val performance: PerformanceController,
+    scope: CoroutineScope,
+) {
+    private val memory = object : LruCache<String, Bitmap>(performance.state.value.memoryCacheBytes) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
-    private val directory = File(context.cacheDir, "video-thumbnails")
+    private val directory by lazy { File(context.cacheDir, "video-thumbnails") }
     private val diskLock = Any()
-    private val diskLimit = if (lowRam) 16_777_216L else 50_331_648L
+    private val cacheGeneration = AtomicLong()
     private var diskUsage: Long? = null
-    private val decodeDispatcher = Dispatchers.IO.limitedParallelism(if (lowRam) 1 else 2)
-    private val thumbnailSize = if (lowRam) 192 else 256
 
-    suspend fun load(item: VideoItem): Bitmap? = withContext(decodeDispatcher) {
-        val key = imageKey(item)
+    init {
+        scope.launch(Dispatchers.IO) {
+            performance.state.map { it.memoryCacheBytes to it.diskCacheLimitMb }.distinctUntilChanged()
+                .collect { (memoryBytes, diskMb) ->
+                    synchronized(diskLock) {
+                        memory.resize(memoryBytes)
+                        attempt { prune(diskMb * BytesPerMb) }
+                    }
+                }
+        }
+    }
+
+    suspend fun clear(): Boolean = withContext(Dispatchers.IO) {
+        synchronized(diskLock) {
+            cacheGeneration.incrementAndGet()
+            memory.evictAll()
+            diskUsage = null
+            val files = directory.listFiles { file -> file.extension in setOf("jpg", "tmp") }
+            if (files == null) return@synchronized !directory.exists()
+            var cleared = true
+            for (file in files) {
+                if (!file.delete() && file.exists()) cleared = false
+            }
+            cleared
+        }
+    }
+
+    suspend fun load(item: VideoItem): Bitmap? = withContext(performance.thumbnailDispatcher()) {
+        val thumbnailSize = performance.state.value.thumbnailSizePx
+        val generation = cacheGeneration.get()
+        val key = imageKey(item, thumbnailSize)
         memory.get(key)?.let { return@withContext it }
         val disk = File(directory, "$key.jpg")
         if (disk.isFile) {
             BitmapFactory.decodeFile(disk.path)?.let {
-                memory.put(key, it)
+                publish(generation, key, it) {
+                    val now = System.currentTimeMillis()
+                    if (now - disk.lastModified() >= AccessTimeIntervalMs) disk.setLastModified(now)
+                }
                 return@withContext it
             }
         }
@@ -51,20 +87,23 @@ internal class VideoThumbnailCache(private val context: Context) {
                 val size = Size(thumbnailSize, thumbnailSize)
                 attempt { context.contentResolver.loadThumbnail(uri, size, signal) }
             } else null
-            val bitmap = native ?: if (continuation.isActive) fallback(uri, item) else null
+            val bitmap = native ?: if (continuation.isActive) fallback(uri, item, thumbnailSize) else null
             if (!continuation.isActive) return@suspendCancellableCoroutine
             if (bitmap != null) {
-                memory.put(key, bitmap)
-                attempt { store(disk, bitmap) }
+                publish(generation, key, bitmap) { store(disk, bitmap) }
             }
             continuation.resume(bitmap)
         }
     }
 
-    private fun fallback(uri: Uri, item: VideoItem): Bitmap? = attempt {
+    private fun fallback(uri: Uri, item: VideoItem, thumbnailSize: Int): Bitmap? = attempt {
         val retriever = MediaMetadataRetriever()
         try {
-            retriever.setDataSource(context, uri)
+            if (uri.scheme == "file") {
+                retriever.setDataSource(requireNotNull(uri.path))
+            } else {
+                retriever.setDataSource(context, uri)
+            }
             if (Build.VERSION.SDK_INT >= 27) {
                 retriever.getScaledFrameAtTime(-1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, thumbnailSize, thumbnailSize)
             } else {
@@ -85,7 +124,7 @@ internal class VideoThumbnailCache(private val context: Context) {
         }
     }
 
-    private fun imageKey(item: VideoItem): String {
+    private fun imageKey(item: VideoItem, thumbnailSize: Int): String {
         val source = "1|$thumbnailSize|${item.uri}|${item.modifiedAt}|${item.sizeBytes}"
         val digest = MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
         return buildString(digest.size * 2) {
@@ -97,30 +136,42 @@ internal class VideoThumbnailCache(private val context: Context) {
         }
     }
 
-    private fun store(destination: File, bitmap: Bitmap) {
+    private fun publish(generation: Long, key: String, bitmap: Bitmap, disk: () -> Unit) {
         synchronized(diskLock) {
-            if (!directory.mkdirs() && !directory.isDirectory) return
-            val files = { directory.listFiles { entry -> entry.extension == "jpg" }.orEmpty() }
-            val usage = diskUsage ?: files().sumOf(File::length)
-            val priorLength = destination.length()
-            val temporary = File.createTempFile("thumbnail-", ".tmp", directory)
-            try {
-                val encoded = temporary.outputStream().buffered().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 84, it) }
-                if (!encoded || !temporary.renameTo(destination)) return
-                var currentSize = usage + destination.length() - priorLength
-                if (currentSize > diskLimit) {
-                    for (file in files().sortedBy(File::lastModified)) {
-                        if (currentSize <= diskLimit) break
-                        val length = file.length()
-                        if (file.delete()) currentSize -= length
-                    }
-                }
-                diskUsage = currentSize
-            } finally {
-                if (temporary.exists()) temporary.delete()
-            }
+            if (generation != cacheGeneration.get()) return
+            memory.put(key, bitmap)
+            attempt(disk)
         }
     }
+
+    private fun store(destination: File, bitmap: Bitmap) {
+        if (!directory.mkdirs() && !directory.isDirectory) return
+        val usage = diskUsage ?: thumbnails().sumOf(File::length)
+        val priorLength = destination.length()
+        val temporary = File.createTempFile("thumbnail-", ".tmp", directory)
+        try {
+            val encoded = temporary.outputStream().buffered().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 84, it) }
+            if (!encoded || !temporary.renameTo(destination)) return
+            diskUsage = usage + destination.length() - priorLength
+            prune(performance.state.value.diskCacheLimitMb * BytesPerMb)
+        } finally {
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    private fun prune(limit: Long) {
+        var usage = diskUsage ?: thumbnails().sumOf(File::length)
+        if (usage > limit) {
+            for (file in thumbnails().sortedBy(File::lastModified)) {
+                if (usage <= limit) break
+                val length = file.length()
+                if (file.delete()) usage -= length
+            }
+        }
+        diskUsage = usage
+    }
+
+    private fun thumbnails(): Array<out File> = directory.listFiles { file -> file.extension == "jpg" }.orEmpty()
 
     private inline fun <T> attempt(action: () -> T): T? = try {
         action()
@@ -132,5 +183,6 @@ internal class VideoThumbnailCache(private val context: Context) {
 
     private companion object {
         const val HEX = "0123456789abcdef"
+        const val AccessTimeIntervalMs = 30 * 60 * 1_000L
     }
 }

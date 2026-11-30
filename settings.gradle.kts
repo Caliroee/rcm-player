@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "RCM Player"
 include(":app")
+include(":benchmark")

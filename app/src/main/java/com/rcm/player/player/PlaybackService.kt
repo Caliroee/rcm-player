@@ -8,6 +8,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
@@ -15,7 +16,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -28,6 +28,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rcm.player.RcmApplication
 import com.rcm.player.data.PlaybackState
+import com.rcm.player.performance.LocalLoadControl
 import com.rcm.player.settings.AppSettings
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -68,13 +69,9 @@ class PlaybackService : MediaSessionService() {
             .setEnableDecoderFallback(true)
         val localData = DefaultDataSource.Factory(this)
         val playableData = DataSource.Factory { LocalPlaybackDataSource(localData.createDataSource()) }
-        val buffer = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(2_000, 12_000, 600, 900)
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
         player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(playableData))
-            .setLoadControl(buffer)
+            .setLoadControl(LocalLoadControl(app.performance.state))
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
                 true,
@@ -128,6 +125,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     private val playbackListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            app.playbackDiagnostics.record(error.errorCode)
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId
             if (id == activeId) return

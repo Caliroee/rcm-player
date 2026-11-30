@@ -1,23 +1,18 @@
 package com.rcm.player.data
 
-import android.app.ActivityManager
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.PowerManager
 import com.rcm.player.data.filter.VideoTrack
-import kotlinx.coroutines.Dispatchers
+import com.rcm.player.performance.PerformanceController
 import kotlinx.coroutines.withContext
 
-internal class VideoMetadataReader(private val context: Context) {
-    private val probeDispatcher = Dispatchers.IO.limitedParallelism(
-        if (context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true) 1 else 2,
-    )
-    private val economyDispatcher = Dispatchers.IO.limitedParallelism(1)
-    private val powerManager = context.getSystemService(PowerManager::class.java)
-
+internal class VideoMetadataReader(
+    private val context: Context,
+    private val performance: PerformanceController,
+) {
     suspend fun read(record: VideoRecord): VideoMetadataCache =
-        withContext(if (powerManager?.isPowerSaveMode == true) economyDispatcher else probeDispatcher) {
+        withContext(performance.scannerDispatcher()) {
             val retriever = MediaMetadataRetriever()
             var duration = 0L
             var width = 0

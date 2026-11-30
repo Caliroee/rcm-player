@@ -9,6 +9,7 @@ import com.rcm.player.data.filter.FilterPipeline
 import com.rcm.player.data.filter.FilterStatus
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.data.filter.VideoTrack
+import com.rcm.player.performance.PerformanceController
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -16,9 +17,10 @@ import kotlinx.coroutines.coroutineScope
 internal class CatalogScanner(
     private val database: VideoDatabase,
     context: Context,
+    performance: PerformanceController,
 ) {
     private val dao get() = database.videoDao()
-    private val metadataReader = VideoMetadataReader(context)
+    private val metadataReader = VideoMetadataReader(context, performance)
 
     suspend fun store(
         batch: List<VideoRecord>,

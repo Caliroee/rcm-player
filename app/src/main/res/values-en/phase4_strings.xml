@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phase4_video_settings">Video</string>
+    <string name="phase4_audio_settings">Audio</string>
+    <string name="phase4_performance">Performance</string>
+    <string name="phase4_performance_profile">Performance profile</string>
+    <string name="phase4_effective_profile">Selected: %1$s · In use: %2$s</string>
+    <string name="phase4_performance_auto">Auto</string>
+    <string name="phase4_performance_economy">Economy</string>
+    <string name="phase4_performance_balanced">Balanced</string>
+    <string name="phase4_performance_high">High</string>
+    <string name="phase4_performance_info">Auto picks a profile for your device. Battery Saver may lower resource use with any selected profile.</string>
+    <string name="phase4_cache_limit">Thumbnail cache limit</string>
+    <string name="phase4_cache_size">%1$d MB</string>
+    <string name="phase4_cache_auto">Use profile limit</string>
+    <string name="phase4_cache_info">This limit applies to the disk cache. Thumbnails are recreated as you browse the library.</string>
+    <string name="phase4_clear_cache">Clear thumbnail cache</string>
+    <string name="phase4_cache_cleared">Thumbnail cache cleared.</string>
+    <string name="phase4_cache_error">Could not clear the thumbnail cache.</string>
+    <string name="phase4_backup">Settings backup</string>
+    <string name="phase4_backup_info">Export your settings as JSON. Select monitored folders again when using the backup on another installation.</string>
+    <string name="phase4_backup_export">Export settings</string>
+    <string name="phase4_backup_restore">Restore settings</string>
+    <string name="phase4_backup_confirm">Settings in the file will replace your current settings. Your history and folder permissions are kept.</string>
+    <string name="phase4_backup_select">Select file</string>
+    <string name="phase4_backup_saved">Settings exported.</string>
+    <string name="phase4_backup_restored">Settings restored.</string>
+    <string name="phase4_backup_error">Could not access the settings file.</string>
+    <string name="phase4_backup_invalid">The file is not a valid RCM Player backup.</string>
+    <string name="phase4_backup_version">This app version cannot open that backup format.</string>
+    <string name="phase4_processing">Working…</string>
+    <string name="phase4_timeline">Playback position</string>
+    <string name="phase4_timeline_status">%1$s of %2$s</string>
+    <string name="phase4_elapsed">Elapsed time %1$s</string>
+    <string name="phase4_total">Total time %1$s</string>
+    <string name="phase4_remaining">Time remaining %1$s</string>
+    <string name="phase4_show_total">Show total time</string>
+    <string name="phase4_show_remaining">Show time remaining</string>
+    <string name="phase4_loading_video">Loading video…</string>
+    <string name="phase4_diagnostics_info">Local diagnostics record the time and technical code of playback errors.</string>
+    <string name="phase4_diagnostics_export">Export diagnostics</string>
+    <string name="phase4_diagnostics_saved">Diagnostics exported.</string>
+</resources>

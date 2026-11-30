@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.rcm.player.data.VideoSort
 import com.rcm.player.data.filter.FilterConfig
 import com.rcm.player.data.filter.FilterProfile
+import com.rcm.player.performance.PerformanceProfile
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -62,6 +63,8 @@ class SettingsRepository(context: Context) {
             preferences[Keys.excludedGlobs] = value.filterConfig.excludedGlobs.joinToString("\n")
             preferences[Keys.showHidden] = value.filterConfig.showHidden
             preferences[Keys.includeStatuses] = value.filterConfig.includeStatuses
+            preferences[Keys.performanceProfile] = value.performanceProfile.name
+            preferences[Keys.thumbnailCacheLimit] = value.thumbnailCacheLimitMb
         }
     }
 
@@ -88,6 +91,9 @@ class SettingsRepository(context: Context) {
         autoPictureInPicture = preferences[Keys.autoPictureInPicture] ?: defaults.autoPictureInPicture,
         backgroundAudio = preferences[Keys.backgroundAudio] ?: defaults.backgroundAudio,
         useAllFiles = preferences[Keys.useAllFiles] ?: defaults.useAllFiles,
+        performanceProfile = PerformanceProfile.entries.firstOrNull { it.name == preferences[Keys.performanceProfile] }
+            ?: defaults.performanceProfile,
+        thumbnailCacheLimitMb = preferences[Keys.thumbnailCacheLimit] ?: defaults.thumbnailCacheLimitMb,
         filterConfig = FilterConfig(
             profile = FilterProfile.entries.firstOrNull { it.name == preferences[Keys.filterProfile] }
                 ?: defaults.filterConfig.profile,
@@ -135,6 +141,8 @@ class SettingsRepository(context: Context) {
         val excludedGlobs = stringPreferencesKey("filter_excluded_globs")
         val showHidden = booleanPreferencesKey("show_hidden")
         val includeStatuses = booleanPreferencesKey("include_statuses")
+        val performanceProfile = stringPreferencesKey("performance_profile")
+        val thumbnailCacheLimit = intPreferencesKey("thumbnail_cache_limit_mb")
     }
 
     private companion object {

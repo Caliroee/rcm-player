@@ -5,6 +5,7 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,11 +54,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -68,6 +77,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.rcm.player.R
+import com.rcm.player.RcmApplication
 import com.rcm.player.settings.AppSettings
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
@@ -180,8 +190,14 @@ internal fun PlayerScreen(
         onDispose { controller?.removeListener(listener) }
     }
 
-    LaunchedEffect(state.id, state.playing, visible, panel, revision, locked, gestureFeedback) {
-        if (visible && state.playing && panel == null && !locked && gestureFeedback == null) {
+    val context = LocalContext.current
+    val touchExploration = rememberTouchExploration(context)
+    val policy by (context.applicationContext as RcmApplication).performance.state.collectAsStateWithLifecycle()
+    LaunchedEffect(touchExploration) {
+        if (touchExploration) visible = true
+    }
+    LaunchedEffect(state.id, state.playing, visible, panel, revision, locked, gestureFeedback, touchExploration) {
+        if (!touchExploration && visible && state.playing && panel == null && !locked && gestureFeedback == null) {
             delay(3_800)
             visible = false
         }
@@ -228,7 +244,7 @@ internal fun PlayerScreen(
                     activity = activity,
                     player = controller,
                     settings = settings,
-                    locked = locked || error != 0 || loading || panel != null,
+                    locked = locked || error != 0 || loading || panel != null || touchExploration,
                     sensitivity = state.duration,
                     onToggleControls = { if (!locked && error == 0 && !loading) { visible = !visible; revision++ } },
                     onInteraction = ::showControls,
@@ -241,8 +257,10 @@ internal fun PlayerScreen(
         if (error != 0) {
             PlayerError(error, failure, settings.preferSoftwareDecoder, onRetry, onClose, Modifier.align(Alignment.Center))
         } else {
-            if (loading || state.buffering) {
+            if ((loading || state.buffering) && !policy.reduceAnimations) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center), color = PlayerAccent)
+            } else if (loading || state.buffering) {
+                Text(stringResource(R.string.phase4_loading_video), Modifier.align(Alignment.Center), color = Color.White)
             }
             if (visible && !locked) {
                 Column(
@@ -276,6 +294,7 @@ internal fun PlayerScreen(
                         onLock = { locked = true; panel = null; visible = false },
                         onPanel = { panel = it; showControls() },
                         onPictureInPicture = onPictureInPicture.takeIf { pipSupported },
+                        touchExploration = touchExploration,
                     )
                 }
             }
@@ -410,6 +429,7 @@ private fun VideoSurface(
 }
 
 @Composable
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 private fun PlayerControls(
     player: MediaController,
     state: PlayerUiState,
@@ -419,6 +439,7 @@ private fun PlayerControls(
     onLock: () -> Unit,
     onPanel: (PlayerPanel) -> Unit,
     onPictureInPicture: (() -> Unit)?,
+    touchExploration: Boolean,
 ) {
     Column(
         modifier.fillMaxWidth()
@@ -427,8 +448,8 @@ private fun PlayerControls(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Timeline(player, state.duration, state.seekable, state.playing, onInteraction)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Timeline(player, state.duration, state.seekable, state.playing, touchExploration, onInteraction)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             PlayerAction(PlayerGlyph.PREVIOUS, R.string.player_previous, enabled = state.previous) {
                 player.seekToPreviousMediaItem(); onInteraction()
             }
@@ -446,7 +467,7 @@ private fun PlayerControls(
                 player.seekToNextMediaItem(); onInteraction()
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             PlayerAction(PlayerGlyph.LOCK, R.string.player_lock, onClick = onLock)
             PlayerAction(PlayerGlyph.ROTATE, R.string.player_orientation, onClick = { onPanel(PlayerPanel.ORIENTATION) })
             PlayerAction(PlayerGlyph.ASPECT, R.string.player_aspect, onClick = { onPanel(PlayerPanel.ASPECT) })
@@ -467,14 +488,21 @@ private fun PlayerControls(
 }
 
 @Composable
-private fun Timeline(player: MediaController, duration: Long, seekable: Boolean, playing: Boolean, onInteraction: () -> Unit) {
+private fun Timeline(
+    player: MediaController,
+    duration: Long,
+    seekable: Boolean,
+    playing: Boolean,
+    touchExploration: Boolean,
+    onInteraction: () -> Unit,
+) {
     var position by remember(player) { mutableLongStateOf(player.currentPosition.coerceAtLeast(0)) }
     var dragged by remember { mutableFloatStateOf(-1f) }
     var remaining by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(player, playing, duration) {
+    LaunchedEffect(player, playing, duration, touchExploration) {
         do {
             position = player.currentPosition.coerceAtLeast(0)
-            if (playing) delay(250)
+            if (playing) delay(if (touchExploration) 1_000 else 250)
         } while (playing)
     }
     DisposableEffect(player) {
@@ -488,8 +516,16 @@ private fun Timeline(player: MediaController, duration: Long, seekable: Boolean,
     }
     val fraction = if (dragged >= 0) dragged else (position.toFloat() / duration.coerceAtLeast(1)).coerceIn(0f, 1f)
     val displayPosition = if (dragged >= 0) (dragged * duration).toLong() else position
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(clockTime(displayPosition), color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    val elapsedTime = clockTime(displayPosition)
+    val totalTime = clockTime(duration)
+    val leftTime = clockTime((duration - displayPosition).coerceAtLeast(0))
+    val timelineLabel = stringResource(R.string.phase4_timeline)
+    val timelineValue = stringResource(R.string.phase4_timeline_status, elapsedTime, totalTime)
+    val elapsedLabel = stringResource(R.string.phase4_elapsed, elapsedTime)
+    val timeLabel = if (remaining) stringResource(R.string.phase4_remaining, leftTime)
+        else stringResource(R.string.phase4_total, totalTime)
+    val timeAction = stringResource(if (remaining) R.string.phase4_show_total else R.string.phase4_show_remaining)
+    val slider: @Composable (Modifier) -> Unit = { modifier ->
         Slider(
             value = fraction,
             onValueChange = { dragged = it; onInteraction() },
@@ -499,14 +535,64 @@ private fun Timeline(player: MediaController, duration: Long, seekable: Boolean,
                 onInteraction()
             },
             enabled = seekable && duration > 0,
-            modifier = Modifier.weight(1f).padding(horizontal = 9.dp),
+            modifier = modifier.padding(horizontal = 9.dp).semantics {
+                contentDescription = timelineLabel
+                stateDescription = timelineValue
+            },
             colors = SliderDefaults.colors(thumbColor = PlayerAccent, activeTrackColor = PlayerAccent, inactiveTrackColor = Color.White.copy(alpha = 0.35f)),
         )
-        TextButton(onClick = { remaining = !remaining; onInteraction() }) {
-            val text = if (remaining) stringResource(R.string.player_time_remaining, clockTime((duration - displayPosition).coerceAtLeast(0))) else clockTime(duration)
-            Text(text, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+    val elapsed: @Composable () -> Unit = {
+        Text(
+            elapsedTime, color = Color.White, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = elapsedLabel },
+        )
+    }
+    val total: @Composable () -> Unit = {
+        val toggle = { remaining = !remaining; onInteraction() }
+        TextButton(
+            onClick = toggle,
+            modifier = Modifier.semantics { onClick(label = timeAction, action = null) },
+        ) {
+            val text = if (remaining) stringResource(R.string.player_time_remaining, leftTime) else totalTime
+            Text(
+                text, color = Color.White, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = timeLabel },
+            )
         }
     }
+    if (LocalDensity.current.fontScale >= 1.5f) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                elapsed()
+                total()
+            }
+            slider(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            elapsed()
+            slider(Modifier.weight(1f))
+            total()
+        }
+    }
+}
+
+@Composable
+private fun rememberTouchExploration(context: android.content.Context): Boolean {
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var enabled by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        enabled = manager?.isTouchExplorationEnabled == true
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
 }
 
 @Composable

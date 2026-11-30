@@ -307,6 +307,7 @@ internal fun LibraryScreen(
                     FilteredVideosContent(model)
                 } else {
                     SettingsContent(
+                        model = model,
                         page = when (page) {
                             LibraryPage.DEFAULT_PLAYER -> SettingsSection.DEFAULT_PLAYER
                             LibraryPage.ABOUT -> SettingsSection.ABOUT

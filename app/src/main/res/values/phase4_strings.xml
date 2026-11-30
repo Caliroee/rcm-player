@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phase4_video_settings">Vídeo</string>
+    <string name="phase4_audio_settings">Áudio</string>
+    <string name="phase4_performance">Desempenho</string>
+    <string name="phase4_performance_profile">Perfil de desempenho</string>
+    <string name="phase4_effective_profile">Selecionado: %1$s · Em uso: %2$s</string>
+    <string name="phase4_performance_auto">Auto</string>
+    <string name="phase4_performance_economy">Econômico</string>
+    <string name="phase4_performance_balanced">Equilibrado</string>
+    <string name="phase4_performance_high">Alto</string>
+    <string name="phase4_performance_info">Auto escolhe o perfil de acordo com o aparelho. A economia de bateria pode reduzir o consumo mesmo com outro perfil selecionado.</string>
+    <string name="phase4_cache_limit">Limite de cache de miniaturas</string>
+    <string name="phase4_cache_size">%1$d MB</string>
+    <string name="phase4_cache_auto">De acordo com o perfil</string>
+    <string name="phase4_cache_info">O limite vale para o cache em disco. As miniaturas são recriadas conforme você navega na biblioteca.</string>
+    <string name="phase4_clear_cache">Limpar cache de miniaturas</string>
+    <string name="phase4_cache_cleared">Cache de miniaturas limpo.</string>
+    <string name="phase4_cache_error">O cache de miniaturas não pôde ser limpo.</string>
+    <string name="phase4_backup">Backup de preferências</string>
+    <string name="phase4_backup_info">Exporte suas preferências em JSON. Ao usar o backup em outra instalação, selecione novamente as pastas monitoradas.</string>
+    <string name="phase4_backup_export">Exportar preferências</string>
+    <string name="phase4_backup_restore">Restaurar preferências</string>
+    <string name="phase4_backup_confirm">As preferências do arquivo vão substituir as preferências atuais. Seu histórico e suas permissões de pasta são preservados.</string>
+    <string name="phase4_backup_select">Selecionar arquivo</string>
+    <string name="phase4_backup_saved">Preferências exportadas.</string>
+    <string name="phase4_backup_restored">Preferências restauradas.</string>
+    <string name="phase4_backup_error">Não foi possível acessar o arquivo de preferências.</string>
+    <string name="phase4_backup_invalid">O arquivo não é um backup válido do RCM Player.</string>
+    <string name="phase4_backup_version">Esta versão do app não abre o formato de backup escolhido.</string>
+    <string name="phase4_processing">Processando…</string>
+    <string name="phase4_timeline">Posição da reprodução</string>
+    <string name="phase4_timeline_status">%1$s de %2$s</string>
+    <string name="phase4_elapsed">Tempo decorrido %1$s</string>
+    <string name="phase4_total">Duração total %1$s</string>
+    <string name="phase4_remaining">Tempo restante %1$s</string>
+    <string name="phase4_show_total">Mostrar duração total</string>
+    <string name="phase4_show_remaining">Mostrar tempo restante</string>
+    <string name="phase4_loading_video">Carregando vídeo…</string>
+    <string name="phase4_diagnostics_info">O diagnóstico local registra o horário e o código técnico das falhas de reprodução.</string>
+    <string name="phase4_diagnostics_export">Exportar diagnóstico</string>
+    <string name="phase4_diagnostics_saved">Diagnóstico exportado.</string>
+</resources>

@@ -7,4 +7,9 @@
 *.iml
 *.jks
 *.keystore
+*.p12
+*.dpapi
+*.apk
+*.idsig
+*.hprof
 keystore.properties

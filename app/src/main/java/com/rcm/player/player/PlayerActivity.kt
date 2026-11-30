@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.Trace
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -43,7 +44,9 @@ import com.rcm.player.RcmApplication
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.ui.RcmTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,10 +67,12 @@ class PlayerActivity : ComponentActivity() {
     private var started = false
     private val pictureInPicture by lazy { PlayerPictureInPicture(this, { controller }, { settings.seekSeconds }) }
     private var opening: Job? = null
+    private var preparingQueue: Deferred<PlaybackQueue?>? = null
     private var restoreAspect: Job? = null
     private var subtitleRequestId: String? = null
     private var resumeAfterSubtitlePicker = false
     private var keepExistingQueue = false
+    private var awaitingTracedFrame = false
 
     private val chooseSubtitle = registerForActivityResult(object : ActivityResultContracts.OpenDocument() {
         override fun createIntent(context: Context, input: Array<String>): Intent =
@@ -102,6 +107,10 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         keepExistingQueue = savedInstanceState?.getBoolean(ExistingQueueKey) == true
+        if (!keepExistingQueue && intent.action == Intent.ACTION_VIEW) {
+            tracePlaybackRequest()
+            prepareQueue()
+        }
         subtitleRequestId = savedInstanceState?.getString(SubtitleRequestKey)
         resumeAfterSubtitlePicker = savedInstanceState?.getBoolean(ResumePickerKey) == true
         autoAdvance = savedInstanceState?.getBoolean(AdvanceStateKey, true) ?: true
@@ -149,6 +158,8 @@ class PlayerActivity : ComponentActivity() {
         if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme !in PlaybackService.LocalSchemes) return
         setIntent(intent)
         keepExistingQueue = false
+        tracePlaybackRequest()
+        prepareQueue()
         controller?.let(::open)
     }
 
@@ -186,6 +197,8 @@ class PlayerActivity : ComponentActivity() {
             if (isFinishing || pipDismissed()) {
                 // Fechar a janela ou voltar da tela do player encerra também a sessão.
                 opening?.cancel()
+                preparingQueue?.cancel()
+                preparingQueue = null
                 closePlayback()
             } else {
                 setVideoOutputAvailable(false)
@@ -233,6 +246,12 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) = applyOrientation()
+
+        override fun onRenderedFirstFrame() {
+            if (!awaitingTracedFrame) return
+            awaitingTracedFrame = false
+            tracePoint("RCM.playback.firstFrame")
+        }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId ?: return
@@ -284,14 +303,19 @@ class PlayerActivity : ComponentActivity() {
         player.pause()
         player.clearMediaItems()
         updatePictureInPicture()
-        val request = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }
-        if (request == null) {
+        if (preparingQueue == null) prepareQueue()
+        val preparation = preparingQueue
+        preparingQueue = null
+        if (preparation == null) {
             showFailure(R.string.player_invalid_video)
             return
         }
         opening = lifecycleScope.launch {
-            val preferences = app.settingsRepository.settings.first()
-            val queue = withContext(Dispatchers.IO) { resolveQueue(request, preferences) }
+            val queue = try {
+                preparation.await()
+            } finally {
+                preparation.cancel()
+            }
             if (queue == null) {
                 showFailure(R.string.player_file_unreadable)
                 return@launch
@@ -302,6 +326,16 @@ class PlayerActivity : ComponentActivity() {
             if (started) player.play()
             loading = false
             updatePictureInPicture()
+        }
+    }
+
+    private fun prepareQueue() {
+        preparingQueue?.cancel()
+        preparingQueue = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }?.let { uri ->
+            lifecycleScope.async(Dispatchers.IO) {
+                val preferences = app.settingsRepository.settings.first()
+                resolveQueue(uri, preferences)
+            }
         }
     }
 
@@ -416,10 +450,21 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun showFailure(@StringRes message: Int) {
+        awaitingTracedFrame = false
         loading = false
         openFailure = message
         updateWakeScreen()
         updatePictureInPicture()
+    }
+
+    private fun tracePlaybackRequest() {
+        awaitingTracedFrame = Build.VERSION.SDK_INT >= 29 && Trace.isEnabled()
+        if (awaitingTracedFrame) tracePoint("RCM.playback.request")
+    }
+
+    private fun tracePoint(name: String) {
+        Trace.beginSection(name)
+        Trace.endSection()
     }
 
     private fun updateWakeScreen() {
