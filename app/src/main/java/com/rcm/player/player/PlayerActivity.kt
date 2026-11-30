@@ -418,7 +418,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun changeTrack(type: Int, key: String?) = configure(
         if (type == C.TRACK_TYPE_TEXT) PlaybackService.TextKey else PlaybackService.AudioKey,
-        key,
+        playerTrackKey(key),
     )
 
     private fun changeAutoAdvance(value: Boolean) {

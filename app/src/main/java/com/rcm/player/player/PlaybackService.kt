@@ -294,8 +294,11 @@ class PlaybackService : MediaSessionService() {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !videoOutputAvailable || activeChoices.text == CaptionsOff)
         for (type in intArrayOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)) {
             val key = if (type == C.TRACK_TYPE_AUDIO) activeChoices.audio else activeChoices.text
-            val track = tracks.choices(type).firstOrNull { choice ->
-                choice.key == key || (key?.startsWith(ExternalPrefix) == true && choice.format.id == ManualSubtitleTrack)
+            val choices = tracks.choices(type)
+            val track = if (key?.startsWith(ExternalPrefix) == true) {
+                choices.firstOrNull { it.format.id == ManualSubtitleTrack }
+            } else {
+                choices.findSavedTrack(key, PlayerTrack::key)
             }
             if (track != null) builder.setOverrideForType(TrackSelectionOverride(track.group.mediaTrackGroup, track.index))
         }
@@ -315,7 +318,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun saveProgress(id: String?, position: Long, duration: Long, choices: VideoChoices) {
-        if (!preferencesReady || preferences.privateMode || id == null) return
+        if (!choicesReady || !preferencesReady || preferences.privateMode || id == null) return
         val repository = app.videoRepository
         writes.launch {
             repository.savePlayback(id, position, duration, choices.audio, choices.text, choices.aspect)
