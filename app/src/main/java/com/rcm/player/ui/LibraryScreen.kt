@@ -82,6 +82,7 @@ import com.rcm.player.data.VideoFolder
 import com.rcm.player.data.VideoItem
 import com.rcm.player.data.VideoRepository
 import com.rcm.player.data.VideoSort
+import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.settings.AppSettings
 import kotlinx.coroutines.flow.Flow
 
@@ -98,6 +99,9 @@ private enum class LibraryPage(val title: Int) {
     DEFAULT_PLAYER(R.string.library_default_player),
     ABOUT(R.string.library_about),
     LICENSES(R.string.library_licenses),
+    MONITORED_FOLDERS(R.string.phase3_monitored_folders),
+    FILTERS(R.string.phase3_filters),
+    FILTERED_VIDEOS(R.string.phase3_filtered_videos),
 }
 
 private val FolderSaver = listSaver<VideoFolder?, Any>(
@@ -117,11 +121,14 @@ internal fun LibraryScreen(
     settings: AppSettings,
     onRequestAccess: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickFolder: () -> Unit,
     onPlay: (VideoItem) -> Unit,
 ) {
     val access by model.access.collectAsStateWithLifecycle()
     val scan by model.scanState.collectAsStateWithLifecycle()
     val partialIndexReady by model.repository.isPartialIndexReady.collectAsStateWithLifecycle()
+    val alternateAccess by model.repository.hasAlternateAccess.collectAsStateWithLifecycle()
+    val canBrowse = access != MediaAccess.NONE || alternateAccess
     var page by rememberSaveable { mutableStateOf(LibraryPage.BROWSE) }
     var tab by rememberSaveable { mutableStateOf(BrowseTab.FOLDERS) }
     var folder by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
@@ -141,11 +148,11 @@ internal fun LibraryScreen(
         MediaAccess.PARTIAL -> selectedFolder?.takeIf { selected ->
             partialFolders?.any { it.key == selected.key } == true
         }
-        MediaAccess.NONE -> null
+        MediaAccess.NONE -> selectedFolder.takeIf { alternateAccess }
     }
-    LaunchedEffect(access, partialFolders, visibleFolder?.key) {
+    LaunchedEffect(canBrowse, access, partialFolders, visibleFolder?.key) {
         if (
-            access == MediaAccess.NONE ||
+            !canBrowse ||
             (access == MediaAccess.PARTIAL && partialFolders != null && visibleFolder == null)
         ) {
             folder = null
@@ -155,7 +162,8 @@ internal fun LibraryScreen(
     fun goBack() {
         when (page) {
             LibraryPage.LICENSES -> page = LibraryPage.ABOUT
-            LibraryPage.DEFAULT_PLAYER, LibraryPage.ABOUT -> page = LibraryPage.SETTINGS
+            LibraryPage.DEFAULT_PLAYER, LibraryPage.ABOUT, LibraryPage.MONITORED_FOLDERS,
+            LibraryPage.FILTERS, LibraryPage.FILTERED_VIDEOS -> page = LibraryPage.SETTINGS
             LibraryPage.SETTINGS, LibraryPage.SEARCH -> page = LibraryPage.BROWSE
             LibraryPage.BROWSE -> folder = null
         }
@@ -199,9 +207,9 @@ internal fun LibraryScreen(
                         if (access == MediaAccess.PARTIAL) {
                             AccessNotice(onRequestAccess)
                         }
-                        if (scan.running && access != MediaAccess.NONE) {
+                        if (scan.running && canBrowse) {
                             ScanProgress(scan.processed)
-                        } else if (scan.failed && access != MediaAccess.NONE) {
+                        } else if (scan.failed && canBrowse) {
                             ScanFailure(model::refresh)
                         }
                         if (page == LibraryPage.SEARCH) {
@@ -210,7 +218,7 @@ internal fun LibraryScreen(
                             LibraryToolbar(
                                 title = visibleFolder?.let { folderName(it) } ?: stringResource(tab.title),
                                 folderOpen = visibleFolder != null,
-                                access = access,
+                                canBrowse = canBrowse,
                                 settings = settings,
                                 showSort = visibleFolder != null || tab == BrowseTab.ALL,
                                 onBack = { folder = null },
@@ -226,7 +234,7 @@ internal fun LibraryScreen(
                             recent = page == LibraryPage.BROWSE && tab == BrowseTab.RECENT,
                         )
                         when {
-                            access == MediaAccess.NONE -> EmptyPanel(
+                            !canBrowse -> EmptyPanel(
                                 icon = LibraryGlyph.FILM,
                                 title = R.string.library_access_title,
                                 description = R.string.library_access_body,
@@ -284,12 +292,19 @@ internal fun LibraryScreen(
                                             scanning = scan.running,
                                             onPlay = onPlay,
                                             onPickVideo = onPickVideo,
+                                            onOverride = model::setOverride,
                                         )
                                     }
                                 }
                             }
                         }
                     }
+                } else if (page == LibraryPage.MONITORED_FOLDERS) {
+                    MonitoredFoldersContent(model, settings, onPickFolder)
+                } else if (page == LibraryPage.FILTERS) {
+                    CatalogFilterSettings(settings.filterConfig, model::updateFilter)
+                } else if (page == LibraryPage.FILTERED_VIDEOS) {
+                    FilteredVideosContent(model)
                 } else {
                     SettingsContent(
                         page = when (page) {
@@ -310,6 +325,9 @@ internal fun LibraryScreen(
                         onDefaultApps = { page = LibraryPage.DEFAULT_PLAYER },
                         onAbout = { page = LibraryPage.ABOUT },
                         onLicenses = { page = LibraryPage.LICENSES },
+                        onMonitoredFolders = { page = LibraryPage.MONITORED_FOLDERS },
+                        onFilters = { page = LibraryPage.FILTERS },
+                        onFilteredVideos = { page = LibraryPage.FILTERED_VIDEOS },
                     )
                 }
             }
@@ -396,7 +414,7 @@ private fun LibraryRail(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
 private fun LibraryToolbar(
     title: String,
     folderOpen: Boolean,
-    access: MediaAccess,
+    canBrowse: Boolean,
     settings: AppSettings,
     showSort: Boolean,
     onBack: () -> Unit,
@@ -422,7 +440,7 @@ private fun LibraryToolbar(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        if (access != MediaAccess.NONE) {
+        if (canBrowse) {
             if (showSort) {
                 Box {
                     IconButton(onClick = { sortOpen = true }) {
@@ -490,7 +508,7 @@ private fun LibraryToolbar(
                         onPickVideo()
                     },
                 )
-                if (access != MediaAccess.NONE) {
+                if (canBrowse) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_refresh)) },
                         onClick = {
@@ -645,6 +663,7 @@ private fun VideoCollection(
     scanning: Boolean,
     onPlay: (VideoItem) -> Unit,
     onPickVideo: () -> Unit,
+    onOverride: (String, ItemOverride) -> Unit,
 ) {
     val items = pages.collectAsLazyPagingItems()
     val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
@@ -692,7 +711,9 @@ private fun VideoCollection(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
-                items[index]?.let { VideoCard(it, repository, grid = true) { onPlay(it) } }
+                items[index]?.let { item ->
+                    VideoCard(item, repository, grid = true, onOverride = onOverride) { onPlay(item) }
+                }
             }
         }
     } else {
@@ -702,7 +723,9 @@ private fun VideoCollection(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
-                items[index]?.let { VideoCard(it, repository, grid = false) { onPlay(it) } }
+                items[index]?.let { item ->
+                    VideoCard(item, repository, grid = false, onOverride = onOverride) { onPlay(item) }
+                }
             }
         }
     }

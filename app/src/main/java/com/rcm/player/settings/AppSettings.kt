@@ -1,6 +1,7 @@
 package com.rcm.player.settings
 
 import com.rcm.player.data.VideoSort
+import com.rcm.player.data.filter.FilterConfig
 
 enum class AppTheme { SYSTEM, LIGHT, DARK, AMOLED, DYNAMIC }
 
@@ -24,6 +25,10 @@ data class AppSettings(
     val preferredAudioLanguage: String = "pt-BR",
     val preferredSubtitleLanguage: String = "pt-BR",
     val privateMode: Boolean = false,
+    val autoPictureInPicture: Boolean = false,
+    val backgroundAudio: Boolean = false,
+    val filterConfig: FilterConfig = FilterConfig(),
+    val useAllFiles: Boolean = false,
 ) {
     internal fun validated(): AppSettings = copy(
         seekSeconds = seekSeconds.coerceIn(1, 120),

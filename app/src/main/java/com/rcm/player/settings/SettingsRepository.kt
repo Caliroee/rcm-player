@@ -7,9 +7,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.rcm.player.data.VideoSort
+import com.rcm.player.data.filter.FilterConfig
+import com.rcm.player.data.filter.FilterProfile
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -48,6 +51,17 @@ class SettingsRepository(context: Context) {
             preferences[Keys.audioLanguage] = value.preferredAudioLanguage
             preferences[Keys.subtitleLanguage] = value.preferredSubtitleLanguage
             preferences[Keys.privateMode] = value.privateMode
+            preferences[Keys.autoPictureInPicture] = value.autoPictureInPicture
+            preferences[Keys.backgroundAudio] = value.backgroundAudio
+            preferences[Keys.useAllFiles] = value.useAllFiles
+            preferences[Keys.filterProfile] = value.filterConfig.profile.name
+            preferences[Keys.minimumDuration] = value.filterConfig.minimumDurationMs
+            preferences[Keys.minimumSize] = value.filterConfig.minimumSizeBytes
+            preferences[Keys.minimumResolution] = value.filterConfig.minimumResolutionPx
+            preferences[Keys.excludedFolders] = value.filterConfig.excludedFolders.joinToString("\n")
+            preferences[Keys.excludedGlobs] = value.filterConfig.excludedGlobs.joinToString("\n")
+            preferences[Keys.showHidden] = value.filterConfig.showHidden
+            preferences[Keys.includeStatuses] = value.filterConfig.includeStatuses
         }
     }
 
@@ -71,7 +85,24 @@ class SettingsRepository(context: Context) {
         preferredAudioLanguage = preferences[Keys.audioLanguage] ?: defaults.preferredAudioLanguage,
         preferredSubtitleLanguage = preferences[Keys.subtitleLanguage] ?: defaults.preferredSubtitleLanguage,
         privateMode = preferences[Keys.privateMode] ?: defaults.privateMode,
+        autoPictureInPicture = preferences[Keys.autoPictureInPicture] ?: defaults.autoPictureInPicture,
+        backgroundAudio = preferences[Keys.backgroundAudio] ?: defaults.backgroundAudio,
+        useAllFiles = preferences[Keys.useAllFiles] ?: defaults.useAllFiles,
+        filterConfig = FilterConfig(
+            profile = FilterProfile.entries.firstOrNull { it.name == preferences[Keys.filterProfile] }
+                ?: defaults.filterConfig.profile,
+            minimumDurationMs = preferences[Keys.minimumDuration] ?: defaults.filterConfig.minimumDurationMs,
+            minimumSizeBytes = preferences[Keys.minimumSize] ?: defaults.filterConfig.minimumSizeBytes,
+            minimumResolutionPx = preferences[Keys.minimumResolution] ?: defaults.filterConfig.minimumResolutionPx,
+            excludedFolders = readPatterns(preferences[Keys.excludedFolders]),
+            excludedGlobs = readPatterns(preferences[Keys.excludedGlobs]),
+            showHidden = preferences[Keys.showHidden] ?: defaults.filterConfig.showHidden,
+            includeStatuses = preferences[Keys.includeStatuses] ?: defaults.filterConfig.includeStatuses,
+        ),
     ).validated()
+
+    private fun readPatterns(value: String?): List<String> =
+        value.orEmpty().lineSequence().map(String::trim).filter(String::isNotEmpty).distinct().toList()
 
     private object Keys {
         val theme = stringPreferencesKey("theme")
@@ -93,6 +124,17 @@ class SettingsRepository(context: Context) {
         val audioLanguage = stringPreferencesKey("audio_language")
         val subtitleLanguage = stringPreferencesKey("subtitle_language")
         val privateMode = booleanPreferencesKey("private_mode")
+        val autoPictureInPicture = booleanPreferencesKey("pip_on_leave")
+        val backgroundAudio = booleanPreferencesKey("background_audio")
+        val useAllFiles = booleanPreferencesKey("all_files_enabled")
+        val filterProfile = stringPreferencesKey("filter_profile")
+        val minimumDuration = longPreferencesKey("filter_minimum_duration_ms")
+        val minimumSize = longPreferencesKey("filter_minimum_size_bytes")
+        val minimumResolution = intPreferencesKey("filter_minimum_resolution_px")
+        val excludedFolders = stringPreferencesKey("filter_excluded_folders")
+        val excludedGlobs = stringPreferencesKey("filter_excluded_globs")
+        val showHidden = booleanPreferencesKey("show_hidden")
+        val includeStatuses = booleanPreferencesKey("include_statuses")
     }
 
     private companion object {

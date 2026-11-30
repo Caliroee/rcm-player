@@ -2,7 +2,9 @@ package com.rcm.player.player
 
 import android.app.Activity
 import android.graphics.Color as AndroidColor
+import android.graphics.Rect
 import android.os.SystemClock
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -39,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -141,6 +144,8 @@ internal fun PlayerScreen(
     autoAdvance: Boolean,
     loading: Boolean,
     @StringRes openFailure: Int,
+    pipSupported: Boolean,
+    pipUiHidden: Boolean,
     onClose: () -> Unit,
     onAspect: (VideoAspect) -> Unit,
     onOrientation: (VideoOrientation) -> Unit,
@@ -149,6 +154,8 @@ internal fun PlayerScreen(
     onChooseSubtitle: () -> Unit,
     onRetry: (Boolean) -> Unit,
     onControlsVisible: (Boolean) -> Unit,
+    onPictureInPicture: () -> Unit,
+    onVideoBoundsChanged: (Rect?) -> Unit,
 ) {
     var state by remember(controller) { mutableStateOf(controller?.readUiState() ?: PlayerUiState()) }
     var visible by rememberSaveable { mutableStateOf(true) }
@@ -179,7 +186,13 @@ internal fun PlayerScreen(
             visible = false
         }
     }
-    LaunchedEffect(visible, locked, error, loading) { onControlsVisible((visible && !locked) || error != 0 || loading) }
+    LaunchedEffect(visible, locked, error, loading, pipUiHidden) {
+        onControlsVisible(!pipUiHidden && ((visible && !locked) || error != 0 || loading))
+        if (pipUiHidden) {
+            panel = null
+            gestureFeedback = null
+        }
+    }
     LaunchedEffect(controller, sleepAt) {
         if (sleepAt > 0) {
             delay((sleepAt - SystemClock.elapsedRealtime()).coerceAtLeast(0))
@@ -188,7 +201,7 @@ internal fun PlayerScreen(
             visible = true
         }
     }
-    BackHandler(enabled = locked) {
+    BackHandler(enabled = locked && !pipUiHidden) {
         locked = false
         visible = true
     }
@@ -199,7 +212,17 @@ internal fun PlayerScreen(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (controller != null) {
-            VideoSurface(controller, aspect, state.videoSize, zoom, settings)
+            VideoSurface(
+                controller,
+                if (pipUiHidden) VideoAspect.FIT else aspect,
+                state.videoSize,
+                if (pipUiHidden) 1f else zoom,
+                settings,
+                onVideoBoundsChanged,
+            )
+        }
+        if (pipUiHidden) return@Box
+        if (controller != null) {
             Box(
                 Modifier.fillMaxSize().playerGestures(
                     activity = activity,
@@ -252,6 +275,7 @@ internal fun PlayerScreen(
                         onInteraction = ::showControls,
                         onLock = { locked = true; panel = null; visible = false },
                         onPanel = { panel = it; showControls() },
+                        onPictureInPicture = onPictureInPicture.takeIf { pipSupported },
                     )
                 }
             }
@@ -283,7 +307,7 @@ internal fun PlayerScreen(
         }
     }
 
-    if (controller != null && error == 0) {
+    if (!pipUiHidden && controller != null && error == 0) {
         panel?.let {
             PlayerMenu(
                 panel = it,
@@ -315,8 +339,10 @@ private fun VideoSurface(
     video: VideoSize,
     zoom: Float,
     settings: AppSettings,
+    onVideoBoundsChanged: (Rect?) -> Unit,
 ) {
     val density = LocalDensity.current
+    val reportVideoBounds by rememberUpdatedState(onVideoBoundsChanged)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val frameRatio = when (aspect) {
             VideoAspect.WIDE -> 16f / 9f
@@ -344,9 +370,18 @@ private fun VideoSurface(
                 useController = false
                 setShutterBackgroundColor(AndroidColor.BLACK)
                 setEnableComposeSurfaceSyncWorkaround(true)
+                val boundsListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    val bounds = Rect()
+                    reportVideoBounds(bounds.takeIf { videoSurfaceView?.getGlobalVisibleRect(it) == true })
+                }
+                addOnLayoutChangeListener(boundsListener)
+                videoSurfaceView?.addOnLayoutChangeListener(boundsListener)
             } },
             onReset = null,
-            onRelease = { it.player = null },
+            onRelease = {
+                it.player = null
+                reportVideoBounds(null)
+            },
             update = { view ->
                 if (view.player !== player) view.player = player
                 if (view.resizeMode != resize) view.resizeMode = resize
@@ -383,6 +418,7 @@ private fun PlayerControls(
     onInteraction: () -> Unit,
     onLock: () -> Unit,
     onPanel: (PlayerPanel) -> Unit,
+    onPictureInPicture: (() -> Unit)?,
 ) {
     Column(
         modifier.fillMaxWidth()
@@ -415,6 +451,14 @@ private fun PlayerControls(
             PlayerAction(PlayerGlyph.ROTATE, R.string.player_orientation, onClick = { onPanel(PlayerPanel.ORIENTATION) })
             PlayerAction(PlayerGlyph.ASPECT, R.string.player_aspect, onClick = { onPanel(PlayerPanel.ASPECT) })
             PlayerAction(PlayerGlyph.REPEAT, R.string.player_modes, onClick = { onPanel(PlayerPanel.MODES) })
+            if (onPictureInPicture != null) {
+                PlayerAction(
+                    PlayerGlyph.PIP,
+                    R.string.player_picture_in_picture,
+                    enabled = state.videoSize.width > 0 && state.videoSize.height > 0,
+                    onClick = onPictureInPicture,
+                )
+            }
             TextButton(onClick = { onPanel(PlayerPanel.SPEED) }) {
                 Text(stringResource(R.string.player_speed_value, localizedNumber(state.speed)), color = Color.White, maxLines = 1)
             }

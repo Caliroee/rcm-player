@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="player_picture_in_picture">Picture-in-picture</string>
+    <string name="player_close_picture_in_picture">Close picture-in-picture</string>
     <string name="player_advance_automatically">Advance automatically</string>
     <string name="player_aspect">Aspect ratio</string>
     <string name="player_aspect_classic">4:3</string>

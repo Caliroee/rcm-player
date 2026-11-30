@@ -1,14 +1,10 @@
 package com.rcm.player.player
 
-import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import com.rcm.player.data.VideoItem
 import java.io.File
 import java.util.Locale
 
@@ -69,14 +65,13 @@ internal fun Context.readSubtitle(uri: Uri): ExternalSubtitle? {
     return ExternalSubtitle(localUri, mime).takeIf { readablePlaybackUri(localUri) }
 }
 
-internal fun Context.findAdjacentSubtitles(uri: Uri, item: VideoItem?): Map<String, List<ExternalSubtitle>> {
-    val sources = when {
-        uri.scheme == "file" -> fileSubtitleCandidates(uri)
-        item != null && Build.VERSION.SDK_INT >= 29 -> indexedSubtitleCandidates(item)
-        else -> emptyList()
-    }
+internal fun Context.findAdjacentSubtitles(
+    uri: Uri,
+    catalogCandidates: List<Pair<String, Uri>>,
+): Map<String, List<ExternalSubtitle>> {
+    val sources = if (uri.scheme == "file") catalogCandidates + fileSubtitleCandidates(uri) else catalogCandidates
     val map = mutableMapOf<String, MutableList<ExternalSubtitle>>()
-    for ((name, candidate) in sources) {
+    for ((name, candidate) in sources.distinctBy { it.second }) {
         val mime = subtitleMime(name) ?: continue
         if (!readablePlaybackUri(candidate)) continue
         val basename = name.substringBeforeLast('.')
@@ -103,22 +98,6 @@ private fun fileSubtitleCandidates(uri: Uri): List<Pair<String, Uri>> =
     uri.path?.let { File(it).parentFile }?.listFiles().orEmpty()
         .filter { it.isFile && subtitleMime(it.name) != null }
         .map { it.name to Uri.fromFile(it) }
-
-private fun Context.indexedSubtitleCandidates(item: VideoItem): List<Pair<String, Uri>> = runCatching {
-    val source = MediaStore.Files.getContentUri(item.volume)
-    val name = MediaStore.MediaColumns.DISPLAY_NAME
-    val relativePath = MediaStore.MediaColumns.RELATIVE_PATH
-    val suffixes = arrayOf("%.srt", "%.ass", "%.ssa", "%.vtt")
-    val root = item.relativePath.isEmpty()
-    val folder = if (root) "($relativePath IS NULL OR $relativePath = '')" else "($relativePath = ? OR $relativePath = ?)"
-    val selection = "$folder AND ($name LIKE ? OR $name LIKE ? OR $name LIKE ? OR $name LIKE ?)"
-    val args = if (root) suffixes else arrayOf(item.relativePath, "${item.relativePath.trimEnd('/')}/") + suffixes
-    contentResolver.query(source, arrayOf(MediaStore.MediaColumns._ID, name), selection, args, null)?.use { cursor ->
-        buildList {
-            while (cursor.moveToNext()) add(cursor.getString(1) to ContentUris.withAppendedId(source, cursor.getLong(0)))
-        }
-    }.orEmpty()
-}.getOrDefault(emptyList())
 
 private fun subtitleMime(name: String) = SubtitleMimeTypes[name.substringAfterLast('.', "").lowercase(Locale.ROOT)]
 

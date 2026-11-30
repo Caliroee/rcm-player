@@ -2,6 +2,7 @@ package com.rcm.player.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -75,6 +76,9 @@ internal fun SettingsContent(
     onDefaultApps: () -> Unit,
     onAbout: () -> Unit,
     onLicenses: () -> Unit,
+    onMonitoredFolders: () -> Unit,
+    onFilteredVideos: () -> Unit,
+    onFilters: () -> Unit,
 ) {
     when (page) {
         SettingsSection.DEFAULT_PLAYER -> DefaultPlayerHelp()
@@ -89,6 +93,9 @@ internal fun SettingsContent(
             onRefresh,
             onDefaultApps,
             onAbout,
+            onMonitoredFolders,
+            onFilteredVideos,
+            onFilters,
         )
     }
 }
@@ -103,12 +110,21 @@ private fun SettingsOverview(
     onRefresh: () -> Unit,
     onDefaultApps: () -> Unit,
     onAbout: () -> Unit,
+    onMonitoredFolders: () -> Unit,
+    onFilteredVideos: () -> Unit,
+    onFilters: () -> Unit,
 ) {
     val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<ChoiceDialog?>(null) }
     SettingsList {
         item {
             PreferenceGroup(R.string.library_settings_library) {
+                SettingRow(stringResource(R.string.phase3_monitored_folders), onClick = onMonitoredFolders)
+                HorizontalDivider()
+                SettingRow(stringResource(R.string.phase3_filters), onClick = onFilters)
+                HorizontalDivider()
+                SettingRow(stringResource(R.string.phase3_filtered_videos), onClick = onFilteredVideos)
+                HorizontalDivider()
                 SettingRow(
                     title = stringResource(R.string.library_open_file),
                     onClick = onPickVideo,
@@ -129,10 +145,8 @@ private fun SettingsOverview(
                         }
                     },
                 )
-                if (access != MediaAccess.NONE) {
-                    HorizontalDivider()
-                    SettingRow(stringResource(R.string.library_refresh), onClick = onRefresh)
-                }
+                HorizontalDivider()
+                SettingRow(stringResource(R.string.library_refresh), onClick = onRefresh)
             }
         }
         item {
@@ -153,6 +167,35 @@ private fun SettingsOverview(
                     title = stringResource(R.string.library_preferred_audio),
                     description = stringResource(languageLabel(settings.preferredAudioLanguage)),
                     onClick = { dialog = ChoiceDialog.AUDIO_LANGUAGE },
+                )
+            }
+        }
+        item {
+            PreferenceGroup(R.string.phase3_background_group) {
+                if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+                    ToggleSetting(
+                        title = stringResource(R.string.phase3_auto_pip),
+                        description = stringResource(R.string.phase3_auto_pip_info),
+                        checked = settings.autoPictureInPicture,
+                        onChange = { value -> onUpdate { it.copy(autoPictureInPicture = value) } },
+                    )
+                    HorizontalDivider()
+                }
+                ToggleSetting(
+                    title = stringResource(R.string.phase3_background_audio),
+                    description = stringResource(R.string.phase3_background_audio_info),
+                    checked = settings.backgroundAudio,
+                    onChange = { value -> onUpdate { it.copy(backgroundAudio = value) } },
+                )
+                HorizontalDivider()
+                SettingRow(
+                    title = stringResource(R.string.phase3_battery),
+                    description = stringResource(R.string.phase3_battery_info),
+                    onClick = {
+                        context.startPhase3Settings(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                        )
+                    },
                 )
             }
         }
@@ -285,7 +328,7 @@ private fun SettingsOverview(
 }
 
 @Composable
-private fun SettingsList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+internal fun SettingsList(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
@@ -297,7 +340,7 @@ private fun SettingsList(content: androidx.compose.foundation.lazy.LazyListScope
 }
 
 @Composable
-private fun PreferenceGroup(label: Int, content: @Composable () -> Unit) {
+internal fun PreferenceGroup(label: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(label),
@@ -313,7 +356,7 @@ private fun PreferenceGroup(label: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingRow(title: String, description: String? = null, onClick: () -> Unit) {
+internal fun SettingRow(title: String, description: String? = null, onClick: () -> Unit) {
     Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 28.dp),
@@ -327,7 +370,7 @@ private fun SettingRow(title: String, description: String? = null, onClick: () -
 }
 
 @Composable
-private fun ToggleSetting(
+internal fun ToggleSetting(
     title: String,
     description: String? = null,
     checked: Boolean,

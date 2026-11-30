@@ -51,6 +51,8 @@ import com.rcm.player.R
 import com.rcm.player.data.VideoFolder
 import com.rcm.player.data.VideoItem
 import com.rcm.player.data.VideoRepository
+import com.rcm.player.data.filter.ItemOverride
+import com.rcm.player.data.filter.hasUncertainPlaybackSupport
 
 @Composable
 internal fun folderName(folder: VideoFolder): String = if (folder.relativePath.isEmpty()) {
@@ -112,6 +114,7 @@ internal fun VideoCard(
     item: VideoItem,
     repository: VideoRepository,
     grid: Boolean,
+    onOverride: (String, ItemOverride) -> Unit,
     onPlay: () -> Unit,
 ) {
     Surface(
@@ -123,7 +126,10 @@ internal fun VideoCard(
         if (grid) {
             Column {
                 VideoThumbnail(item, repository, Modifier.fillMaxWidth())
-                VideoLabels(item, Modifier.fillMaxWidth().padding(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    VideoLabels(item, Modifier.weight(1f).padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+                    FilterItemMenu(item.name) { onOverride(item.uri, it) }
+                }
             }
         } else {
             Row(
@@ -133,6 +139,7 @@ internal fun VideoCard(
             ) {
                 VideoThumbnail(item, repository, Modifier.width(116.dp).clip(RoundedCornerShape(9.dp)))
                 VideoLabels(item, Modifier.weight(1f).padding(end = 4.dp))
+                FilterItemMenu(item.name) { onOverride(item.uri, it) }
             }
         }
     }
@@ -216,6 +223,22 @@ private fun VideoLabels(item: VideoItem, modifier: Modifier) {
                 metadata,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (hasUncertainPlaybackSupport(item.name)) {
+            Text(
+                stringResource(R.string.phase3_format_warning),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        if (item.hidden) {
+            Text(
+                stringResource(R.string.phase3_hidden_badge),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
         if (new) {

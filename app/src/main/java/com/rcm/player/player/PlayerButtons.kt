@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-internal enum class PlayerGlyph { BACK, MORE, PLAY, PAUSE, PREVIOUS, NEXT, REWIND, FORWARD, LOCK, ROTATE, ASPECT, REPEAT }
+internal enum class PlayerGlyph { BACK, MORE, PLAY, PAUSE, PREVIOUS, NEXT, REWIND, FORWARD, LOCK, ROTATE, ASPECT, REPEAT, PIP }
 
 @Composable
 internal fun PlayerAction(
@@ -127,6 +127,15 @@ internal fun PlayerAction(
                     line(21, 16, 4, 16)
                     line(7, 13, 4, 16)
                     line(7, 19, 4, 16)
+                }
+                PlayerGlyph.PIP -> {
+                    rectangle(3, 5, 18, 14)
+                    drawRoundRect(
+                        color,
+                        Offset(12 * scale, 12 * scale),
+                        Size(6 * scale, 4 * scale),
+                        CornerRadius(scale),
+                    )
                 }
             }
         }

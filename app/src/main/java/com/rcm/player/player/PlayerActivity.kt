@@ -1,11 +1,17 @@
 package com.rcm.player.player
 
+import android.app.KeyguardManager
+import android.app.PictureInPictureUiState
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -13,6 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -51,6 +59,10 @@ class PlayerActivity : ComponentActivity() {
     private var autoAdvance by mutableStateOf(true)
     private var loading by mutableStateOf(true)
     private var openFailure by mutableIntStateOf(0)
+    private var pipUiHidden by mutableStateOf(false)
+    private var pipWasVisible = false
+    private var started = false
+    private val pictureInPicture by lazy { PlayerPictureInPicture(this, { controller }, { settings.seekSeconds }) }
     private var opening: Job? = null
     private var restoreAspect: Job? = null
     private var subtitleRequestId: String? = null
@@ -66,7 +78,7 @@ class PlayerActivity : ComponentActivity() {
         val resume = resumeAfterSubtitlePicker
         resumeAfterSubtitlePicker = false
         if (uri == null || expectedId == null) {
-            if (resume) controller?.play()
+            if (resume && expectedId != null) lifecycleScope.launch { resumeAfterPicker(expectedId) }
             return@registerForActivityResult
         }
         lifecycleScope.launch {
@@ -83,7 +95,7 @@ class PlayerActivity : ComponentActivity() {
             } else {
                 configure(PlaybackService.AttachSubtitleKey, subtitle.toPreference())
             }
-            if (resume) controller?.play()
+            if (resume) resumeAfterPicker(expectedId)
         }
     }
 
@@ -94,6 +106,9 @@ class PlayerActivity : ComponentActivity() {
         resumeAfterSubtitlePicker = savedInstanceState?.getBoolean(ResumePickerKey) == true
         autoAdvance = savedInstanceState?.getBoolean(AdvanceStateKey, true) ?: true
         orientation = savedInstanceState?.getString(OrientationStateKey)?.let(VideoOrientation::fromKey) ?: VideoOrientation.AUTO
+        pipWasVisible = isInPictureInPictureMode
+        pipUiHidden = pipWasVisible
+        pictureInPicture.register()
         enableEdgeToEdge()
         setContent {
             RcmTheme(settings) {
@@ -105,6 +120,8 @@ class PlayerActivity : ComponentActivity() {
                     autoAdvance = autoAdvance,
                     loading = loading,
                     openFailure = openFailure,
+                    pipSupported = pictureInPicture.supported,
+                    pipUiHidden = pipUiHidden,
                     onClose = ::finish,
                     onAspect = ::changeAspect,
                     onOrientation = ::changeOrientation,
@@ -113,15 +130,23 @@ class PlayerActivity : ComponentActivity() {
                     onChooseSubtitle = ::openSubtitlePicker,
                     onRetry = ::retry,
                     onControlsVisible = ::setSystemBarsVisible,
+                    onPictureInPicture = ::enterPictureInPicture,
+                    onVideoBoundsChanged = ::updateVideoBounds,
                 )
             }
         }
-        lifecycleScope.launch { app.settingsRepository.settings.collect { settings = it } }
+        lifecycleScope.launch {
+            app.settingsRepository.settings.collect {
+                settings = it
+                updatePictureInPicture()
+            }
+        }
         connect()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme !in PlaybackService.LocalSchemes) return
         setIntent(intent)
         keepExistingQueue = false
         controller?.let(::open)
@@ -136,21 +161,76 @@ class PlayerActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        started = true
+        setVideoOutputAvailable(true)
+        updateWakeScreen()
+        updatePictureInPicture()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isInPictureInPictureMode) {
+            pipWasVisible = false
+            pipUiHidden = false
+            applyOrientation()
+        }
+        updateWakeScreen()
+        updatePictureInPicture()
+    }
+
     override fun onStop() {
-        if (!isChangingConfigurations) controller?.pause()
+        started = false
+        if (!isChangingConfigurations) {
+            if (isFinishing || pipDismissed()) {
+                // Fechar a janela ou voltar da tela do player encerra também a sessão.
+                opening?.cancel()
+                closePlayback()
+            } else {
+                setVideoOutputAvailable(false)
+            }
+        }
+        updateWakeScreen()
+        updatePictureInPicture()
         super.onStop()
     }
 
     override fun onDestroy() {
         controller?.removeListener(playerEvents)
-        if (isFinishing) controller?.clearMediaItems()
+        pictureInPicture.unregister()
         connection?.let(MediaController::releaseFuture)
         controller = null
         super.onDestroy()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < 31 && canAutoEnterPictureInPicture()) enterPictureInPicture()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipUiHidden = isInPictureInPictureMode
+        if (isInPictureInPictureMode) {
+            pipWasVisible = true
+            if (started) setVideoOutputAvailable(true)
+        }
+        updateWakeScreen()
+        updatePictureInPicture()
+    }
+
+    @RequiresApi(31)
+    override fun onPictureInPictureUiStateChanged(pipState: PictureInPictureUiState) {
+        super.onPictureInPictureUiStateChanged(pipState)
+        if (Build.VERSION.SDK_INT >= 35 && pipState.isTransitioningToPip) pipUiHidden = true
+    }
+
     private val playerEvents = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) = updateWakeScreen(isPlaying)
+        override fun onEvents(player: Player, events: Player.Events) {
+            updateWakeScreen()
+            updatePictureInPicture()
+        }
 
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) = applyOrientation()
 
@@ -186,11 +266,13 @@ class PlayerActivity : ComponentActivity() {
             }
             controller = resolved
             resolved.addListener(playerEvents)
-            if (keepExistingQueue && resolved.currentMediaItem != null) {
+            setVideoOutputAvailable(started || isInPictureInPictureMode)
+            if ((keepExistingQueue || intent.action == ResumePlaybackAction) && resolved.currentMediaItem != null) {
                 loading = false
                 playerEvents.onMediaItemTransition(resolved.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
                 applyOrientation()
-                updateWakeScreen(resolved.isPlaying)
+                updateWakeScreen()
+                updatePictureInPicture()
             } else open(resolved)
         }, ContextCompat.getMainExecutor(this))
     }
@@ -201,6 +283,7 @@ class PlayerActivity : ComponentActivity() {
         openFailure = 0
         player.pause()
         player.clearMediaItems()
+        updatePictureInPicture()
         val request = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW }
         if (request == null) {
             showFailure(R.string.player_invalid_video)
@@ -216,8 +299,9 @@ class PlayerActivity : ComponentActivity() {
             changeAutoAdvance(autoAdvance)
             player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
             player.prepare()
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) player.play()
+            if (started) player.play()
             loading = false
+            updatePictureInPicture()
         }
     }
 
@@ -232,7 +316,8 @@ class PlayerActivity : ComponentActivity() {
         val title = catalog?.name ?: displayName(available)
         val knownId = catalog?.uri ?: available.toString()
         val saved = app.videoRepository.playback(knownId)
-        val adjacent = findAdjacentSubtitles(available, catalog)
+        val candidates = catalog?.let { app.videoRepository.adjacentSubtitles(it) }.orEmpty()
+        val adjacent = findAdjacentSubtitles(available, candidates)
         val manual = ExternalSubtitle.fromPreference(saved?.subtitleTrackId)
             ?.takeIf { readablePlaybackUri(it.uri) }
             ?.configuration(manual = true)
@@ -283,6 +368,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun applyOrientation() {
+        if (!started || pipUiHidden || isInPictureInPictureMode) return
         val video = controller?.videoSize ?: return
         val requested = when (orientation) {
             VideoOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -319,18 +405,67 @@ class PlayerActivity : ComponentActivity() {
     private fun openSubtitlePicker() {
         val player = controller ?: return
         subtitleRequestId = player.currentMediaItem?.mediaId ?: return
-        resumeAfterSubtitlePicker = player.isPlaying
+        resumeAfterSubtitlePicker = player.playWhenReady
+        player.pause()
+        updatePictureInPicture()
         chooseSubtitle.launch(arrayOf("*/*"))
+    }
+
+    private suspend fun resumeAfterPicker(mediaId: String) = lifecycle.withResumed {
+        controller?.takeIf { it.currentMediaItem?.mediaId == mediaId }?.play()
     }
 
     private fun showFailure(@StringRes message: Int) {
         loading = false
         openFailure = message
+        updateWakeScreen()
+        updatePictureInPicture()
     }
 
-    private fun updateWakeScreen(playing: Boolean) {
-        if (playing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    private fun updateWakeScreen() {
+        if (started && !pipUiHidden && !isInPictureInPictureMode && controller?.isPlaying == true) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun canAutoEnterPictureInPicture(): Boolean =
+        started && !isFinishing && !isInPictureInPictureMode && settings.autoPictureInPicture &&
+            subtitleRequestId == null && !loading && openFailure == 0 &&
+            controller?.let(pictureInPicture::canAutoEnter) == true
+
+    private fun updatePictureInPicture() = pictureInPicture.update(canAutoEnterPictureInPicture())
+
+    private fun pipDismissed(): Boolean {
+        if (!pipWasVisible && !isInPictureInPictureMode) return false
+        // A tela bloqueada também pode parar uma Activity cuja janela PiP ainda existe.
+        return getSystemService(PowerManager::class.java)?.isInteractive != false &&
+            getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true
+    }
+
+    private fun enterPictureInPicture() {
+        if (pictureInPicture.enter()) {
+            pipUiHidden = true
+            pipWasVisible = true
+            updateWakeScreen()
+        }
+    }
+
+    private fun updateVideoBounds(rect: Rect?) {
+        if (pictureInPicture.setSourceRect(rect)) updatePictureInPicture()
+    }
+
+    private fun setVideoOutputAvailable(available: Boolean) {
+        controller?.sendCustomCommand(PlaybackService.ConfigurePlayback, Bundle().apply {
+            putBoolean(PlaybackService.VideoOutputKey, available)
+        })
+    }
+
+    private fun closePlayback() {
+        controller?.sendCustomCommand(PlaybackService.ConfigurePlayback, Bundle().apply {
+            putBoolean(PlaybackService.ClosePlaybackKey, true)
+        })
     }
 
     private fun setSystemBarsVisible(visible: Boolean) {
@@ -346,8 +481,12 @@ class PlayerActivity : ComponentActivity() {
         private const val OrientationStateKey = "video_orientation"
         private const val SubtitleRequestKey = "subtitle_request"
         private const val ResumePickerKey = "resume_after_subtitle_picker"
+        internal const val ResumePlaybackAction = "com.rcm.player.RESUME_PLAYBACK"
 
         fun intent(context: Context, uri: Uri): Intent =
             Intent(context, PlayerActivity::class.java).setAction(Intent.ACTION_VIEW).setDataAndType(uri, "video/*")
+
+        internal fun resumeIntent(context: Context): Intent =
+            Intent(context, PlayerActivity::class.java).setAction(ResumePlaybackAction)
     }
 }

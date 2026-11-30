@@ -3,7 +3,6 @@ package com.rcm.player.ui
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,7 +16,6 @@ import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,9 +28,13 @@ import com.rcm.player.RcmApplication
 import com.rcm.player.data.MediaAccess
 import com.rcm.player.data.VideoFolder
 import com.rcm.player.data.VideoRepository
+import com.rcm.player.data.filter.FilterConfig
+import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.player.PlayerActivity
+import com.rcm.player.scan.CatalogRescanWorker
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.settings.SettingsRepository
+import com.rcm.player.settings.currentMediaAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +48,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var hasRequestedAccess = false
+    private var hadAllFilesAccess = false
     private val library by viewModels<LibraryViewModel> {
         viewModelFactory {
             initializer {
@@ -68,11 +71,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode != RESULT_OK) return@registerForActivityResult
+        val result = it.data ?: return@registerForActivityResult
+        val tree = result.data ?: return@registerForActivityResult
+        library.addFolder(tree, result.flags) {
+            Toast.makeText(this, R.string.phase3_folder_access_error, Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         hasRequestedAccess = savedInstanceState?.getBoolean(REQUESTED_ACCESS) ?: false
+        hadAllFilesAccess = allFilesGranted()
         updateMediaAccess()
+        CatalogRescanWorker.schedule(this)
         setContent {
             val settings = library.settings.collectAsStateWithLifecycle().value
             RcmTheme(settings) {
@@ -88,6 +102,7 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     onRequestAccess = ::requestVideoAccess,
                     onPickVideo = ::pickVideo,
+                    onPickFolder = ::pickFolder,
                     onPlay = { item ->
                         startActivity(
                             PlayerActivity.intent(this, Uri.parse(item.uri)),
@@ -101,6 +116,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateMediaAccess()
+        val hasAllFilesAccess = allFilesGranted()
+        if (hasAllFilesAccess != hadAllFilesAccess) {
+            hadAllFilesAccess = hasAllFilesAccess
+            library.refresh()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -124,20 +144,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateMediaAccess() {
-        val access = when {
-            Build.VERSION.SDK_INT >= 33 && isGranted(Manifest.permission.READ_MEDIA_VIDEO) ->
-                MediaAccess.FULL
-            Build.VERSION.SDK_INT >= 34 &&
-                isGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) -> MediaAccess.PARTIAL
-            Build.VERSION.SDK_INT < 33 && isGranted(Manifest.permission.READ_EXTERNAL_STORAGE) ->
-                MediaAccess.FULL
-            else -> MediaAccess.NONE
-        }
-        library.updateAccess(access)
+        library.updateAccess(currentMediaAccess())
     }
-
-    private fun isGranted(permission: String): Boolean =
-        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun videoPermissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= 34 -> arrayOf(
@@ -162,6 +170,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun pickFolder() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        try {
+            folderPicker.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.phase3_folder_access_error, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private companion object {
         const val REQUESTED_ACCESS = "library_requested_access"
     }
@@ -182,6 +201,8 @@ internal class LibraryViewModel(
     private val request = MutableStateFlow(VideoListRequest())
     val access = mediaAccess.asStateFlow()
     val scanState = repository.scanState
+    val monitoredFolders = repository.monitoredFolders
+    val filteredVideos = repository.filteredVideos().cachedIn(viewModelScope)
     val settings = preferences.settings.stateIn(
         viewModelScope, SharingStarted.Eagerly, AppSettings(),
     )
@@ -208,7 +229,37 @@ internal class LibraryViewModel(
         viewModelScope.launch { repository.refresh(full = true) }
     }
 
+    fun addFolder(uri: Uri, flags: Int, onError: () -> Unit) {
+        viewModelScope.launch {
+            if (!repository.addFolder(uri, flags)) onError()
+        }
+    }
+
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { preferences.update(transform) }
+    }
+
+    fun updateFilter(transform: (FilterConfig) -> FilterConfig) {
+        updateSettings { it.copy(filterConfig = transform(it.filterConfig)) }
+    }
+
+    fun setOverride(uri: String, value: ItemOverride) {
+        viewModelScope.launch { repository.setOverride(uri, value) }
+    }
+
+    fun enableFolder(folder: VideoFolder, enabled: Boolean) {
+        viewModelScope.launch { repository.setFolderEnabled(folder, enabled) }
+    }
+
+    fun includeSubfolders(folder: VideoFolder, recursive: Boolean) {
+        viewModelScope.launch { repository.setFolderRecursive(folder, recursive) }
+    }
+
+    fun excludeFolder(folder: VideoFolder, excluded: Boolean) {
+        viewModelScope.launch { repository.setFolderExcluded(folder, excluded) }
+    }
+
+    fun removeFolder(treeUri: String) {
+        viewModelScope.launch { repository.removeFolder(treeUri) }
     }
 }

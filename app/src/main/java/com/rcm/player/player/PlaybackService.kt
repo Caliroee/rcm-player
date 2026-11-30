@@ -1,5 +1,6 @@
 package com.rcm.player.player
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import android.os.Process
@@ -50,6 +51,7 @@ class PlaybackService : MediaSessionService() {
     private var preferencesReady = false
     private var preferences = AppSettings()
     private var choicesReady = false
+    private var videoOutputAvailable = true
 
     @Volatile
     private var softwareDecoderPreferred = false
@@ -82,13 +84,20 @@ class PlaybackService : MediaSessionService() {
             .build()
         player.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
         player.addListener(playbackListener)
-        session = MediaSession.Builder(this, player).setCallback(sessionCallback).build()
+        val sessionActivity = PendingIntent.getActivity(
+            this, 0, PlayerActivity.resumeIntent(this), PendingIntent.FLAG_IMMUTABLE,
+        )
+        session = MediaSession.Builder(this, player)
+            .setSessionActivity(sessionActivity)
+            .setCallback(sessionCallback)
+            .build()
         scope.launch {
             app.settingsRepository.settings.collect { updated ->
                 preferences = updated
                 softwareDecoderPreferred = updated.preferSoftwareDecoder
                 preferencesReady = true
                 applyTrackSelections()
+                enforceBackgroundPreference()
             }
         }
         scope.launch {
@@ -105,7 +114,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        player.pause()
+        closePlayback()
         stopSelf()
     }
 
@@ -148,10 +157,17 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
-        override fun onTracksChanged(tracks: Tracks) = applyTrackSelections()
+        override fun onTracksChanged(tracks: Tracks) {
+            applyTrackSelections()
+            enforceBackgroundPreference()
+        }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) hasPlayedItem = true else saveCurrentProgress()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady) enforceBackgroundPreference()
         }
 
         override fun onPositionDiscontinuity(
@@ -171,6 +187,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) lastDuration = player.duration.coerceAtLeast(0)
             if (playbackState == Player.STATE_ENDED) saveCurrentProgress()
+            enforceBackgroundPreference()
         }
     }
 
@@ -213,6 +230,12 @@ class PlaybackService : MediaSessionService() {
             if (controller.uid != Process.myUid() || customCommand != ConfigurePlayback) {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_PERMISSION_DENIED))
             }
+            if (args.getBoolean(ClosePlaybackKey)) closePlayback()
+            if (args.containsKey(VideoOutputKey)) {
+                videoOutputAvailable = args.getBoolean(VideoOutputKey)
+                enforceBackgroundPreference()
+                applyTrackSelections()
+            }
             if (args.containsKey(AutoAdvanceKey)) player.setPauseAtEndOfMediaItems(!args.getBoolean(AutoAdvanceKey))
             if (args.getBoolean(RetrySoftwareKey)) {
                 softwareDecoderPreferred = true
@@ -220,7 +243,7 @@ class PlaybackService : MediaSessionService() {
                 player.prepare()
                 player.play()
             }
-            if (args.getString(MediaKey) == activeId) {
+            if (activeId != null && args.getString(MediaKey) == activeId) {
                 if (args.containsKey(AspectKey)) activeChoices = activeChoices.copy(aspect = args.getString(AspectKey))
                 if (args.containsKey(AudioKey)) activeChoices = activeChoices.copy(audio = args.getString(AudioKey))
                 if (args.containsKey(TextKey)) activeChoices = activeChoices.copy(text = args.getString(TextKey))
@@ -231,6 +254,18 @@ class PlaybackService : MediaSessionService() {
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
+    }
+
+    private fun closePlayback() {
+        saveCurrentProgress()
+        player.pause()
+        player.clearMediaItems()
+    }
+
+    private fun enforceBackgroundPreference() {
+        if (videoOutputAvailable || !player.playWhenReady) return
+        val noAudio = player.playbackState == Player.STATE_READY && !player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
+        if (!preferences.backgroundAudio || noAudio) player.pause()
     }
 
     private fun attachSubtitle(subtitle: ExternalSubtitle) {
@@ -254,7 +289,8 @@ class PlaybackService : MediaSessionService() {
             .setPreferredTextLanguages(preferences.preferredSubtitleLanguage, "pt-BR", "pt")
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, activeChoices.text == CaptionsOff)
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoOutputAvailable)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !videoOutputAvailable || activeChoices.text == CaptionsOff)
         for (type in intArrayOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)) {
             val key = if (type == C.TRACK_TYPE_AUDIO) activeChoices.audio else activeChoices.text
             val track = tracks.choices(type).firstOrNull { choice ->
@@ -307,6 +343,8 @@ class PlaybackService : MediaSessionService() {
         internal const val TextKey = "text"
         internal const val AttachSubtitleKey = "attachSubtitle"
         internal const val RetrySoftwareKey = "softwareRetry"
+        internal const val VideoOutputKey = "videoOutput"
+        internal const val ClosePlaybackKey = "closePlayback"
         internal const val CaptionsOff = "off"
         internal const val ManualSubtitleTrack = "rcm-external-subtitle"
         internal const val ExternalPrefix = "external:"

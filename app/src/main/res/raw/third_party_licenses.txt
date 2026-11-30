@@ -1,7 +1,7 @@
 RCM Player
 
 AndroidX / Jetpack — Apache License 2.0
-Activity, Core, Compose, Material 3, DataStore, Lifecycle, Media3, Paging, Room and AndroidX support libraries.
+Activity, Core, Compose, Material 3, DataStore, Lifecycle, Media3, Paging, Room, WorkManager and AndroidX support libraries.
 https://developer.android.com/jetpack/androidx
 https://github.com/androidx/media/blob/release/LICENSE
 

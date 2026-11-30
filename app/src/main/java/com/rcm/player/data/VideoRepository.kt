@@ -1,6 +1,7 @@
 package com.rcm.player.data
 
 import android.content.Context
+import android.content.Intent
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.net.Uri
@@ -8,9 +9,13 @@ import android.provider.MediaStore
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.map
 import androidx.room.Room
 import androidx.room.withTransaction
-import androidx.sqlite.db.SimpleSQLiteQuery
+import com.rcm.player.data.filter.FilterConfig
+import com.rcm.player.data.filter.FilterReason
+import com.rcm.player.data.filter.FilterStatus
+import com.rcm.player.data.filter.ItemOverride
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,40 +25,116 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import androidx.sqlite.db.SimpleSQLiteQuery
+import java.util.concurrent.atomic.AtomicLong
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class VideoRepository(context: Context) {
+class VideoRepository(
+    context: Context,
+    filterSettings: Flow<FilterConfig>,
+    allFilesEnabled: Flow<Boolean>,
+) {
     private val appContext = context.applicationContext
     private val database by lazy {
-        Room.databaseBuilder(appContext, VideoDatabase::class.java, "videos.db").build()
+        Room.databaseBuilder(appContext, VideoDatabase::class.java, "videos.db")
+            .addMigrations(CatalogMigration)
+            .build()
     }
     private val dao get() = database.videoDao()
-    private val source: VideoSource = MediaStoreVideoSource(appContext)
+    private val media = MediaStoreVideoSource(appContext)
+    private val documents = DocumentTreeVideoSource(appContext)
+    private val files = LocalFileVideoSource(appContext)
+    private val scanner by lazy { CatalogScanner(database, appContext) }
     private val thumbnails by lazy { VideoThumbnailCache(appContext) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val preferences = combine(filterSettings, allFilesEnabled, ::CatalogPreferences)
+        .stateIn(scope, SharingStarted.Eagerly, null)
     private val scanLock = Mutex()
     private val scanRequests = Channel<Unit>(Channel.CONFLATED)
     private val accessLock = Any()
     private val access = MutableStateFlow(AccessScope(MediaAccess.NONE, 0))
-    private val visibleVolumes = MutableStateFlow<List<String>>(emptyList())
+    private val policyRevision = AtomicLong()
+    private val visibleSources = MutableStateFlow<List<String>>(emptyList())
+    private val readableRoots = MutableStateFlow<Set<String>>(emptySet())
     private val mutableScanState = MutableStateFlow(ScanState())
     private val partialReady = MutableStateFlow(false)
+    private val alternateAccess = MutableStateFlow(false)
+    private var priorPolicy: ScanPolicy? = null
+    private var observedTrees: Set<String> = emptySet()
+    private val verifiedAlternates = mutableSetOf<String>()
 
     val scanState: StateFlow<ScanState> = mutableScanState.asStateFlow()
     val isPartialIndexReady: StateFlow<Boolean> = partialReady.asStateFlow()
-    val folders: Flow<List<VideoFolder>> = visibleVolumes.flatMapLatest { volumes ->
-        if (volumes.isEmpty()) flowOf(emptyList()) else dao.folders(volumes)
+    val hasAlternateAccess: StateFlow<Boolean> = alternateAccess.asStateFlow()
+    val folders: Flow<List<VideoFolder>> = visibleSources.flatMapLatest { sources ->
+        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, false))
     }
+    private val detectedFolders = visibleSources.flatMapLatest { sources ->
+        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, true))
+    }
+    private val folderScopes = combine(access, visibleSources) { scope, sources -> scope.permission to sources }
+    val monitoredFolders: Flow<List<MonitoredFolder>> = combine(
+        detectedFolders, dao.watchSafRoots(), dao.watchFolderRules(), readableRoots, folderScopes,
+    ) { detected, roots, rules, active, (mediaAccess, sources) ->
+        val rootByFolder = roots.associateBy { it.key }
+        val ruleByFolder = rules.associateBy { it.key }
+        val grantedRoots = roots.filter { it.treeUri in active }.groupBy(SafRoot::volume)
+        val list = linkedMapOf<String, VideoFolder>()
+        detected.forEach { list[it.key] = it }
+        for (rule in rules) {
+            val canSeeStoredPath = mediaAccess == MediaAccess.FULL && rule.volume in sources ||
+                "files:${rule.volume}" in sources ||
+                grantedRoots[rule.volume].orEmpty().any { pathBelow(rule.relativePath, it.relativePath) }
+            if (canSeeStoredPath) list.putIfAbsent(rule.key, rule.asFolder())
+        }
+        roots.forEach { list.putIfAbsent(it.key, it.asFolder()) }
+        val counts = mutableMapOf<String, Int>()
+        for (folder in detected) {
+            var path = folder.relativePath
+            while (true) {
+                val key = "${folder.volume}:$path"
+                counts[key] = counts.getOrDefault(key, 0) + folder.count
+                if (path.isEmpty()) break
+                path = path.substringBeforeLast('/', "")
+            }
+        }
+        list.values.map { folder ->
+            val root = rootByFolder[folder.key]
+            val rule = ruleByFolder[folder.key]
+            val recursive = rule?.recursive ?: true
+            val count = if (recursive) counts[folder.key] ?: 0 else folder.count
+            MonitoredFolder(
+                folder = folder.copy(count = count),
+                enabled = rule?.enabled ?: true,
+                recursive = recursive,
+                excluded = rule?.excluded ?: false,
+                treeUri = root?.treeUri,
+                available = root == null || root.treeUri in active,
+            )
+        }.sortedBy { normalizeSearch(it.folder.name) }
+    }.flowOn(Dispatchers.Default)
 
     private val contentObserver = object : ContentObserver(null) {
+        override fun onChange(selfChange: Boolean) {
+            scanRequests.trySend(Unit)
+        }
+    }
+    private val treeObserver = object : ContentObserver(null) {
         override fun onChange(selfChange: Boolean) {
             scanRequests.trySend(Unit)
         }
@@ -61,11 +142,14 @@ class VideoRepository(context: Context) {
 
     init {
         scope.launch {
+            preferences.filterNotNull().collect {
+                invalidatePolicy()
+            }
+        }
+        scope.launch {
             runCatching {
                 appContext.contentResolver.registerContentObserver(
-                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                    true,
-                    contentObserver,
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, contentObserver,
                 )
             }
             for (request in scanRequests) {
@@ -78,11 +162,17 @@ class VideoRepository(context: Context) {
     fun setMediaAccess(newAccess: MediaAccess) {
         synchronized(accessLock) {
             val current = access.value
+            val shown = visibleSources.value
             if (current.permission != newAccess || newAccess == MediaAccess.PARTIAL) {
                 partialReady.value = false
-                visibleVolumes.value = emptyList()
+                visibleSources.value = emptyList()
+                access.value = AccessScope(newAccess, current.revision + 1)
+            } else if (shown.any(String::isAlternateSource)) {
+                visibleSources.value = shown.filterNot(String::isAlternateSource)
                 access.value = AccessScope(newAccess, current.revision + 1)
             }
+            readableRoots.value = emptySet()
+            alternateAccess.value = false
         }
         scanRequests.trySend(Unit)
     }
@@ -93,70 +183,294 @@ class VideoRepository(context: Context) {
         sort: VideoSort = VideoSort.NAME,
         ascending: Boolean = true,
         recent: Boolean = false,
-    ): Flow<PagingData<VideoItem>> = visibleVolumes.flatMapLatest { volumes ->
-        val available = if (folder != null) volumes.filter { it == folder.volume } else volumes
-        if (available.isEmpty()) {
-            flowOf(PagingData.empty())
-        } else {
-            val sql = videoQuery(available, folder, query, sort, ascending, recent)
-            Pager(
-                config = PagingConfig(pageSize = 40, prefetchDistance = 12, enablePlaceholders = false),
-                pagingSourceFactory = { dao.pagedVideos(sql) },
-            ).flow
+    ): Flow<PagingData<VideoItem>> = visibleSources.flatMapLatest { sources ->
+        if (sources.isEmpty()) flowOf(PagingData.empty())
+        else page(catalogVideoQuery(sources, folder, query, sort, ascending, recent))
+    }
+
+    fun filteredVideos(): Flow<PagingData<FilteredVideo>> = visibleSources.flatMapLatest { sources ->
+        if (sources.isEmpty()) flowOf(PagingData.empty())
+        else page(catalogVideoQuery(sources, filtered = true)).map { data ->
+            data.map { video ->
+                val reasons = video.filterReasons.split(',').mapNotNull { value ->
+                    FilterReason.entries.firstOrNull { it.name == value }
+                }
+                FilteredVideo(video, reasons)
+            }
         }
+    }
+
+    private fun page(sql: SimpleSQLiteQuery) = Pager(
+        config = PagingConfig(pageSize = 40, prefetchDistance = 12, enablePlaceholders = false),
+        pagingSourceFactory = { dao.pagedVideos(sql) },
+    ).flow
+
+    suspend fun addFolder(uri: Uri, flags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION): Boolean =
+        withContext(Dispatchers.IO) {
+            val root = providerOrNull { documents.describe(uri) } ?: return@withContext false
+            val read = flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (read == 0) return@withContext false
+            providerOrNull {
+                appContext.contentResolver.takePersistableUriPermission(uri, read)
+                dao.saveRoot(root)
+                invalidatePolicy()
+                true
+            } ?: false
+        }
+
+    suspend fun removeFolder(treeUri: String) = withContext(Dispatchers.IO) {
+        synchronized(accessLock) {
+            policyRevision.incrementAndGet()
+            visibleSources.value = visibleSources.value - treeUri
+            readableRoots.value = readableRoots.value - treeUri
+        }
+        scanLock.withLock {
+            verifiedAlternates.remove(treeUri)
+            database.withTransaction {
+                dao.deleteRoot(treeUri)
+                dao.deleteSource(treeUri)
+            }
+            providerOrNull {
+                appContext.contentResolver.releasePersistableUriPermission(
+                    Uri.parse(treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            invalidatePolicy()
+        }
+    }
+
+    suspend fun setFolderEnabled(folder: VideoFolder, enabled: Boolean) =
+        updateRule(folder) { it.copy(enabled = enabled, excluded = if (enabled) false else it.excluded) }
+
+    suspend fun setFolderRecursive(folder: VideoFolder, recursive: Boolean) =
+        updateRule(folder) { it.copy(recursive = recursive) }
+
+    suspend fun setFolderExcluded(folder: VideoFolder, excluded: Boolean) =
+        updateRule(folder) { it.copy(excluded = excluded) }
+
+    private suspend fun updateRule(folder: VideoFolder, change: (FolderRule) -> FolderRule) {
+        database.withTransaction {
+            val rule = dao.folderRule(folder.key) ?: FolderRule(folder.key, folder.volume, folder.relativePath, folder.name)
+            dao.saveFolderRule(change(rule))
+        }
+        invalidatePolicy()
+    }
+
+    suspend fun setOverride(uri: String, override: ItemOverride) {
+        val record = dao.record(uri) ?: return
+        val keys = (listOf(record) + matchingAliases(record)).map { it.overrideKey }.toSet()
+        database.withTransaction {
+            for (key in keys) {
+                if (override == ItemOverride.DEFAULT) dao.deleteOverride(key)
+                else dao.saveOverride(StoredOverride(key, override.name))
+            }
+        }
+        invalidatePolicy()
     }
 
     suspend fun refresh(full: Boolean = false) = withContext(Dispatchers.IO) {
         scanLock.withLock {
+            val settings = preferences.filterNotNull().first()
             val requestedScope = access.value
-            if (requestedScope.permission == MediaAccess.NONE) {
+            val revision = policyRevision.get()
+            val fence = {
+                requestedScope == access.value && settings == preferences.value && revision == policyRevision.get()
+            }
+            val policy = ScanPolicy(settings.filter, dao.folderRules(), dao.overrides())
+            val reclassify = priorPolicy != policy
+            val roots = dao.safRoots()
+            val readGrants = providerOrNull { documents.activePermissions() }.orEmpty()
+            val activeRoots = roots.filter { root ->
+                root.treeUri in readGrants && providerOrNull {
+                    documents.describe(Uri.parse(root.treeUri)) != null
+                } == true
+            }
+            val filePermission = settings.allFiles && files.hasAccess()
+            readableRoots.value = activeRoots.mapTo(mutableSetOf(), SafRoot::treeUri)
+            alternateAccess.value = activeRoots.any { policy.accepts(it.volume, it.relativePath) } || filePermission
+            observeTrees(activeRoots)
+            val available = visibleSources.value.toMutableSet()
+            val mediaVolumes = if (requestedScope.permission == MediaAccess.NONE) emptyList()
+            else providerOrNull { media.volumes() }.orEmpty()
+            val mounts = if (filePermission) providerOrNull { files.mounts() }.orEmpty() else emptyList()
+            val enabledTrees = activeRoots.filter { policy.accepts(it.volume, it.relativePath) }
+            val desired = mediaVolumes + enabledTrees.map { it.treeUri } + mounts.map { it.sourceKey }
+            val desiredSources = desired.toSet()
+            available.retainAll(desiredSources)
+            verifiedAlternates.retainAll(desiredSources)
+            if (!reclassify) available.addAll(verifiedAlternates)
+            publish(fence, available)
+            if (desired.isEmpty()) {
                 mutableScanState.value = ScanState()
+                partialReady.value = requestedScope.permission == MediaAccess.PARTIAL
                 return@withLock
             }
+
             mutableScanState.value = ScanState(running = true)
             var failed = false
+            fun markVisible(key: String, visible: Boolean = true) {
+                if (visible) available.add(key) else available.remove(key)
+                publish(fence, available)
+            }
+            suspend fun attempt(key: String, action: suspend () -> Unit) {
+                if (!fence()) return
+                try {
+                    action()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: ScanInvalidated) {
+                    return
+                } catch (_: Exception) {
+                    failed = true
+                    verifiedAlternates.remove(key)
+                    markVisible(key, false)
+                }
+            }
             try {
-                val volumes = source.volumes()
-                val partial = requestedScope.permission == MediaAccess.PARTIAL
-                val available = (if (partial) emptyList() else volumes).toMutableList()
-                publishVisible(requestedScope, available)
-                for (volume in volumes) {
-                    if (requestedScope != access.value) break
-                    try {
-                        if (partial) {
-                            reconcile(volume, requestedScope)
-                            if (requestedScope != access.value) break
-                            available.add(volume)
-                            publishVisible(requestedScope, available)
+                for (volume in mediaVolumes) {
+                    attempt(volume) {
+                        scanMediaVolume(volume, requestedScope.permission, policy, reclassify, full, fence) {
+                            markVisible(volume)
                         }
-                        scanVolume(volume, requestedScope, full, partial)
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (_: Exception) {
-                        failed = true
-                        available.remove(volume)
-                        publishVisible(requestedScope, available)
                     }
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                failed = true
-                publishVisible(requestedScope, emptyList())
+                for (root in enabledTrees) {
+                    attempt(root.treeUri) {
+                        val args = SourceScope(root.treeUri, safRoot = root, acceptsFolder = policy::accepts)
+                        scanAlternate(documents, args, policy, full, root.treeUri in available, fence) {
+                            markVisible(root.treeUri)
+                        }
+                        if (fence()) verifiedAlternates.add(root.treeUri)
+                    }
+                }
+                for (mount in mounts) {
+                    attempt(mount.sourceKey) {
+                        val args = SourceScope(mount.sourceKey, mount = mount, acceptsFolder = policy::accepts)
+                        scanAlternate(files, args, policy, full, mount.sourceKey in available, fence) {
+                            markVisible(mount.sourceKey)
+                        }
+                        if (fence()) verifiedAlternates.add(mount.sourceKey)
+                    }
+                }
+                if (fence() && !failed) priorPolicy = policy
             } finally {
                 mutableScanState.value = mutableScanState.value.copy(running = false, failed = failed)
-                synchronized(accessLock) {
-                    if (requestedScope == access.value && requestedScope.permission == MediaAccess.PARTIAL) {
-                        partialReady.value = true
-                    }
+                if (requestedScope == access.value) {
+                    partialReady.value = requestedScope.permission == MediaAccess.PARTIAL
                 }
             }
         }
     }
 
+    private suspend fun scanMediaVolume(
+        volume: String,
+        permission: MediaAccess,
+        policy: ScanPolicy,
+        reclassify: Boolean,
+        full: Boolean,
+        current: () -> Boolean,
+        publish: () -> Unit,
+    ) {
+        val partial = permission == MediaAccess.PARTIAL
+        val snapshot = media.snapshot(volume)
+        val checkpoint = dao.checkpoint(volume)
+        val since = checkpoint?.generation?.takeIf {
+            !full && !partial && snapshot != null && snapshot.version == checkpoint.version && it <= snapshot.generation
+        }
+        if (since == null) {
+            if (checkpoint != null) dao.clearCheckpoint(volume)
+            // Em acesso parcial, nenhuma entrada em cache reaparece antes de uma leitura autorizada.
+            if (partial || reclassify || checkpoint != null && checkpoint.version != snapshot?.version) {
+                dao.markUnconfirmed(volume)
+            }
+        }
+        val providerIds = media.ids(volume)
+        if (!current()) return
+        check(volume in media.volumes()) { "MediaStore volume became unavailable during scanning" }
+        val removed = dao.sourceUris(volume).filter { uri -> uri.substringAfterLast('/').toLongOrNull() !in providerIds }
+        for (batch in removed.chunked(ScanBatchSize)) dao.deleteVideos(batch)
+        if (reclassify && since != null) {
+            var after = ""
+            while (current()) {
+                val batch = dao.sourcePage(volume, after, ScanBatchSize)
+                if (batch.isEmpty()) break
+                scanner.store(batch, policy, full, current)
+                after = batch.last().uri
+            }
+        }
+        if (!current()) return
+        publish()
+        if (since != null && since == snapshot?.generation) return
+        media.read(SourceScope(volume, since, snapshot?.generation)) { batch ->
+            if (!current()) throw ScanInvalidated()
+            scanner.store(batch, policy, full, current)
+            progress(batch.size)
+        }
+        if (current() && snapshot != null && !partial) {
+            check(media.snapshot(volume)?.version == snapshot.version) { "MediaStore version changed during scanning" }
+            dao.updateCheckpoint(ScanCheckpoint(volume, snapshot.version, snapshot.generation))
+        }
+    }
+
+    private suspend fun scanAlternate(
+        source: VideoSource,
+        args: SourceScope,
+        policy: ScanPolicy,
+        full: Boolean,
+        previouslyVisible: Boolean,
+        current: () -> Boolean,
+        publish: () -> Unit,
+    ) {
+        if (!previouslyVisible) dao.markUnconfirmed(args.key)
+        val seen = HashSet<String>()
+        if (current()) publish()
+        source.read(args) { batch ->
+            if (!current()) throw ScanInvalidated()
+            batch.mapTo(seen, VideoRecord::uri)
+            scanner.store(batch, policy, full, current)
+            progress(batch.size)
+        }
+        if (current()) {
+            val removed = dao.sourceUris(args.key).filterNot { it in seen }
+            for (batch in removed.chunked(ScanBatchSize)) dao.deleteVideos(batch)
+            publish()
+        }
+    }
+
+    private fun observeTrees(activeRoots: List<SafRoot>) {
+        val requested = activeRoots.mapTo(mutableSetOf(), SafRoot::treeUri)
+        if (observedTrees == requested) return
+        runCatching { appContext.contentResolver.unregisterContentObserver(treeObserver) }
+        for (root in activeRoots) {
+            runCatching {
+                appContext.contentResolver.registerContentObserver(documents.childrenUri(root), true, treeObserver)
+            }
+        }
+        observedTrees = requested
+    }
+
+    private fun progress(count: Int) {
+        mutableScanState.value = mutableScanState.value.copy(processed = mutableScanState.value.processed + count)
+    }
+
+    private fun publish(current: () -> Boolean, available: Set<String>) {
+        synchronized(accessLock) {
+            if (current()) visibleSources.value = available.sorted()
+        }
+    }
+
+    private fun invalidatePolicy() {
+        synchronized(accessLock) {
+            policyRevision.incrementAndGet()
+            visibleSources.value = emptyList()
+        }
+        scanRequests.trySend(Unit)
+    }
+
     suspend fun findByUri(uri: Uri): VideoItem? = withContext(Dispatchers.IO) {
-        val record = providerOrNull { source.find(uri) } ?: return@withContext null
-        record.item(dao.playback(record.uri))
+        val record = dao.record(uri.toString())?.takeIf(::available)
+            ?: providerOrNull { media.find(uri) } ?: return@withContext null
+        record.item(playback(record.uri))
     }
 
     suspend fun playlist(
@@ -164,21 +478,48 @@ class VideoRepository(context: Context) {
         sort: VideoSort = VideoSort.NAME,
         ascending: Boolean = true,
     ): List<VideoItem> = withContext(Dispatchers.IO) {
-        val current = providerOrNull { source.find(Uri.parse(item.uri)) } ?: return@withContext listOf(item)
-        val candidates = providerOrNull { source.folder(current.item(null)) }.orEmpty()
-        val ordering = when (sort) {
-            VideoSort.NAME -> compareBy<VideoRecord> { it.searchName }
+        val sources = visibleSources.value
+        val folder = VideoFolder(item.volume, item.relativePath, item.folderName, 0)
+        val current = dao.record(item.uri)
+        val aliases = current?.let { matchingAliases(it) }.orEmpty().mapTo(mutableSetOf(), VideoRecord::uri)
+        val catalog = if (sources.isEmpty()) emptyList()
+        else dao.rows(catalogVideoQuery(sources, folder, sort = sort, ascending = ascending))
+        val candidates = if (catalog.isNotEmpty() || current != null || Uri.parse(item.uri).authority != MediaStore.AUTHORITY) {
+            catalog
+        } else {
+            val policy = preferences.filterNotNull().first().filter
+            providerOrNull { media.folder(item) }.orEmpty()
+                .filter { it.relativePath == item.relativePath && scanner.quickDecision(it, policy).status == FilterStatus.VISIBLE }
+                .map { it.item(null) }
+        }
+        val comparator = when (sort) {
+            VideoSort.NAME -> compareBy<VideoItem> { normalizeSearch(it.name) }
             VideoSort.DATE -> compareBy { it.modifiedAt }
             VideoSort.DURATION -> compareBy { it.durationMs }
             VideoSort.SIZE -> compareBy { it.sizeBytes }
-        }
-        val sorted = if (ascending) ordering else ordering.reversed()
-        (candidates + current).distinctBy { it.uri }
-            .sortedWith(sorted.thenBy { it.searchName }.thenBy { it.uri })
-            .map { if (it.uri == item.uri) item else it.item(null) }
+        }.let { if (ascending) it else it.reversed() }
+        (candidates.filterNot { it.uri == item.uri || it.uri in aliases } + item)
+            .sortedWith(comparator.thenBy { normalizeSearch(it.name) }.thenBy { it.uri })
     }
 
-    suspend fun playback(uri: String): PlaybackState? = dao.playback(uri)
+    suspend fun adjacentSubtitles(item: VideoItem): List<Pair<String, Uri>> = withContext(Dispatchers.IO) {
+        val record = dao.record(item.uri)
+        val candidates = if (record == null) emptyList() else listOf(record) + matchingAliases(record)
+        candidates.filter(::available).flatMap { candidate ->
+            when (candidate.sourceRank) {
+                SafRank -> candidate.parentUri?.let { providerOrNull { documents.subtitles(Uri.parse(it)) } }.orEmpty()
+                LocalFilesRank -> providerOrNull { files.subtitles(Uri.parse(candidate.uri)) }.orEmpty()
+                else -> emptyList()
+            }
+        }.distinctBy { it.second }
+    }
+
+    suspend fun playback(uri: String): PlaybackState? {
+        val record = dao.record(uri)
+        val aliases = record?.let { matchingAliases(it) }.orEmpty()
+        return (listOf(uri) + aliases.map(VideoRecord::uri)).mapNotNull { dao.playback(it) }
+            .maxByOrNull(PlaybackState::lastPlayedAt)
+    }
 
     suspend fun savePlayback(
         uri: String,
@@ -190,84 +531,35 @@ class VideoRepository(context: Context) {
     ) {
         val actualDuration = durationMs.coerceAtLeast(0)
         val actualPosition = positionMs.coerceIn(0, if (actualDuration > 0) actualDuration else Long.MAX_VALUE)
-        dao.savePlayback(
-            PlaybackState(
-                uri,
-                actualPosition,
-                actualDuration,
-                System.currentTimeMillis(),
-                audioTrackId,
-                subtitleTrackId,
-                aspectRatio,
-            ),
+        val state = PlaybackState(
+            uri, actualPosition, actualDuration, System.currentTimeMillis(), audioTrackId, subtitleTrackId, aspectRatio,
         )
+        val record = dao.record(uri)
+        val aliases = record?.let { matchingAliases(it) }.orEmpty()
+        database.withTransaction {
+            dao.savePlayback(state)
+            for (alias in aliases) dao.savePlayback(state.copy(uri = alias.uri))
+        }
     }
 
     suspend fun thumbnail(item: VideoItem): Bitmap? {
-        val requestedScope = access.value
-        if (item.volume !in visibleVolumes.value) return null
-        val bitmap = thumbnails.load(item)
-        return bitmap.takeIf { requestedScope == access.value && item.volume in visibleVolumes.value }
-    }
-
-    private suspend fun scanVolume(volume: String, requestedScope: AccessScope, full: Boolean, partial: Boolean) {
-        val snapshot = source.snapshot(volume)
-        val checkpoint = dao.checkpoint(volume)
-        val since = checkpoint?.generation?.takeIf {
-            !full && !partial && snapshot != null && snapshot.version == checkpoint.version && it <= snapshot.generation
-        }
-        if (since != null && since == snapshot?.generation) {
-            reconcile(volume, requestedScope)
-            return
-        }
-        if (checkpoint != null && (since == null || partial)) dao.clearCheckpoint(volume)
-        source.read(volume, since, snapshot?.generation) { batch ->
-            if (requestedScope == access.value) {
-                storeBatch(volume, batch)
-                mutableScanState.value = mutableScanState.value.copy(
-                    processed = mutableScanState.value.processed + batch.size,
-                )
-            }
-        }
-        if (requestedScope != access.value) return
-        if (!partial) reconcile(volume, requestedScope)
-        if (requestedScope != access.value) return
-        if (snapshot != null && !partial) {
-            check(source.snapshot(volume)?.version == snapshot.version) { "MediaStore version changed during scanning" }
-            dao.updateCheckpoint(ScanCheckpoint(volume, snapshot.version, snapshot.generation))
+        val record = dao.record(item.uri)?.takeIf(::available) ?: return null
+        val permission = access.value
+        val revision = policyRevision.get()
+        return thumbnails.load(item).takeIf {
+            permission == access.value && revision == policyRevision.get() && available(record)
         }
     }
 
-    private suspend fun storeBatch(volume: String, batch: List<VideoRecord>) {
-        database.withTransaction {
-            val previous = dao.records(volume, batch.map { it.mediaId }).associateBy { it.mediaId }
-            val discovered = System.currentTimeMillis()
-            val changed = batch.mapNotNull { record ->
-                val stored = previous[record.mediaId]
-                val candidate = record.copy(discoveredAt = stored?.discoveredAt ?: discovered)
-                candidate.takeUnless { it == stored }
-            }
-            if (changed.isNotEmpty()) dao.upsertVideos(changed)
-        }
-    }
+    private fun available(record: VideoRecord): Boolean = record.sourceKey in visibleSources.value && !record.outOfScope
 
-    private suspend fun reconcile(volume: String, requestedScope: AccessScope) {
-        val providerIds = source.ids(volume)
-        if (requestedScope != access.value) return
-        check(volume in source.volumes()) { "MediaStore volume became unavailable during scanning" }
-        database.withTransaction {
-            if (requestedScope != access.value) return@withTransaction
-            val removed = dao.ids(volume).filterNot { it in providerIds }
-            // Uma leitura parcial e o checkpoint anterior não podem coexistir no catálogo confirmado.
-            if (requestedScope.permission == MediaAccess.PARTIAL) dao.clearCheckpoint(volume)
-            for (batch in removed.chunked(MediaStoreVideoSource.SCAN_BATCH_SIZE)) dao.deleteVideos(volume, batch)
-        }
-    }
-
-    private fun publishVisible(requestedScope: AccessScope, available: List<String>) {
-        synchronized(accessLock) {
-            if (requestedScope == access.value) visibleVolumes.value = available.toList()
-        }
+    private suspend fun matchingAliases(record: VideoRecord): List<VideoRecord> {
+        val canonical = record.canonicalPath?.let { dao.aliases(it) }.orEmpty()
+        val fallback = record.fingerprint?.let { dao.matchingFingerprint(it).filter(::available) }.orEmpty()
+        val unambiguous = if (fallback.distinctBy { it.canonicalPath ?: it.uri }.size == 2) fallback.filter {
+            it.sourceKey != record.sourceKey && (it.canonicalPath == null || record.canonicalPath == null)
+        } else emptyList()
+        return (canonical.filter(::available) + unambiguous).distinctBy { it.uri }.filter { it.uri != record.uri }
     }
 
     private inline fun <T> providerOrNull(action: () -> T): T? = try {
@@ -279,45 +571,12 @@ class VideoRepository(context: Context) {
     }
 
     private data class AccessScope(val permission: MediaAccess, val revision: Long)
+    private data class CatalogPreferences(val filter: FilterConfig, val allFiles: Boolean)
+    private class ScanInvalidated : Exception()
 }
 
-private fun videoQuery(
-    volumes: List<String>,
-    folder: VideoFolder?,
-    query: String,
-    sort: VideoSort,
-    ascending: Boolean,
-    recent: Boolean,
-): SimpleSQLiteQuery {
-    val args = volumes.toMutableList<Any>()
-    val filters = mutableListOf("v.volume IN (${volumes.joinToString(",") { "?" }})")
-    if (folder != null) {
-        filters.add("v.relativePath = ?")
-        args.add(folder.relativePath)
-    }
-    val search = normalizeSearch(query.trim())
-    if (search.isNotEmpty()) {
-        filters.add("instr(v.searchName, ?) > 0")
-        args.add(search)
-    }
-    if (recent) filters.add("p.lastPlayedAt > 0")
-    val order = when (sort) {
-        VideoSort.NAME -> "v.searchName"
-        VideoSort.DATE -> "v.modifiedAt"
-        VideoSort.DURATION -> "v.durationMs"
-        VideoSort.SIZE -> "v.sizeBytes"
-    }
-    val direction = if (ascending) "ASC" else "DESC"
-    val recentOrder = if (recent) "p.lastPlayedAt DESC, " else ""
-    return SimpleSQLiteQuery(
-        """
-        SELECT v.uri, v.name, v.folderName, v.relativePath, v.volume, v.mimeType,
-               v.sizeBytes, v.modifiedAt, v.durationMs, v.width, v.height, v.discoveredAt,
-               COALESCE(p.positionMs, 0) AS positionMs, COALESCE(p.lastPlayedAt, 0) AS lastPlayedAt
-        FROM videos v LEFT JOIN video_playback p ON p.uri = v.uri
-        WHERE ${filters.joinToString(" AND ")}
-        ORDER BY $recentOrder$order $direction, v.searchName ASC, v.uri ASC
-        """.trimIndent(),
-        args.toTypedArray(),
-    )
-}
+private fun String.isAlternateSource() = startsWith("content://") || startsWith("files:")
+
+private val SafRoot.key get() = "$volume:$relativePath"
+private fun SafRoot.asFolder() = VideoFolder(volume, relativePath, name, 0)
+private fun FolderRule.asFolder() = VideoFolder(volume, relativePath, name, 0)

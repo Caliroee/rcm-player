@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import kotlin.coroutines.resumeWithException
@@ -14,20 +15,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 internal data class MediaStoreSnapshot(val version: String, val generation: Long)
-
-internal interface VideoSource {
-    fun volumes(): List<String>
-    fun snapshot(volume: String): MediaStoreSnapshot?
-    suspend fun ids(volume: String): Set<Long>
-    suspend fun read(
-        volume: String,
-        after: Long?,
-        through: Long?,
-        onBatch: suspend (List<VideoRecord>) -> Unit,
-    )
-    suspend fun find(uri: Uri): VideoRecord?
-    suspend fun folder(item: VideoItem): List<VideoRecord>
-}
 
 internal class MediaStoreVideoSource(private val context: Context) : VideoSource {
     private val resolver = context.contentResolver
@@ -41,19 +28,19 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
         if (Build.VERSION.SDK_INT >= 29) add(Media.VOLUME_NAME)
     }.toTypedArray()
 
-    override fun volumes(): List<String> = if (Build.VERSION.SDK_INT >= 29) {
+    fun volumes(): List<String> = if (Build.VERSION.SDK_INT >= 29) {
         MediaStore.getExternalVolumeNames(context).sorted()
     } else {
         listOf(MediaStore.VOLUME_EXTERNAL)
     }
 
-    override fun snapshot(volume: String): MediaStoreSnapshot? = if (Build.VERSION.SDK_INT >= 30) {
+    fun snapshot(volume: String): MediaStoreSnapshot? = if (Build.VERSION.SDK_INT >= 30) {
         MediaStoreSnapshot(MediaStore.getVersion(context, volume), MediaStore.getGeneration(context, volume))
     } else {
         null
     }
 
-    override suspend fun ids(volume: String): Set<Long> {
+    suspend fun ids(volume: String): Set<Long> {
         val active = currentCoroutineContext()
         return withCursor(Media.getContentUri(volume), arrayOf(Media._ID)) { cursor ->
             buildSet {
@@ -66,23 +53,30 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
     }
 
     override suspend fun read(
-        volume: String,
-        after: Long?,
-        through: Long?,
+        scope: SourceScope,
         onBatch: suspend (List<VideoRecord>) -> Unit,
     ) {
+        val (volume, after, through) = scope
         val active = currentCoroutineContext()
         val changed = after != null && through != null
-        val selection = if (changed) "${Media.GENERATION_MODIFIED} > ? AND ${Media.GENERATION_MODIFIED} <= ?" else null
-        val args = if (changed) arrayOf(after.toString(), through.toString()) else null
+        val selection = when {
+            changed -> "${Media.GENERATION_MODIFIED} > ? AND ${Media.GENERATION_MODIFIED} <= ?"
+            through != null -> "${Media.GENERATION_MODIFIED} <= ?"
+            else -> null
+        }
+        val args = when {
+            changed -> arrayOf(after.toString(), through.toString())
+            through != null -> arrayOf(through.toString())
+            else -> null
+        }
         val result = query(Media.getContentUri(volume), projection, selection, args)
         result.use { cursor ->
             val reader = RecordReader(cursor, volume)
-            val batch = ArrayList<VideoRecord>(SCAN_BATCH_SIZE)
+            val batch = ArrayList<VideoRecord>(ScanBatchSize)
             while (cursor.moveToNext()) {
                 active.ensureActive()
                 batch.add(reader.read())
-                if (batch.size == SCAN_BATCH_SIZE) {
+                if (batch.size == ScanBatchSize) {
                     onBatch(batch)
                     batch.clear()
                 }
@@ -91,7 +85,7 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
         }
     }
 
-    override suspend fun find(uri: Uri): VideoRecord? {
+    suspend fun find(uri: Uri): VideoRecord? {
         val parts = uri.pathSegments
         if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY ||
             parts.size != 4 || parts[1] != "video" || parts[2] != "media" || parts[3].toLongOrNull() == null
@@ -101,7 +95,7 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
         }
     }
 
-    override suspend fun folder(item: VideoItem): List<VideoRecord> {
+    suspend fun folder(item: VideoItem): List<VideoRecord> {
         val active = currentCoroutineContext()
         val relativePath = item.relativePath
         val hasRelativePath = Build.VERSION.SDK_INT >= 29
@@ -174,6 +168,11 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
                 location.substringBeforeLast('/', "").trimEnd('/')
             }
             val volumeName = if (volume < 0) fallbackVolume else cursor.getString(volume) ?: fallbackVolume
+            val physicalPath = if (Build.VERSION.SDK_INT >= 29) {
+                physicalVideoPath(volumeName, relativePath, fileName)
+            } else {
+                legacyPhysicalPath(location)
+            }
             val uri = ContentUris.withAppendedId(Media.getContentUri(volumeName), mediaId)
             return VideoRecord(
                 uri = uri.toString(),
@@ -190,11 +189,21 @@ internal class MediaStoreVideoSource(private val context: Context) : VideoSource
                 width = cursor.getInt(width).coerceAtLeast(0),
                 height = cursor.getInt(height).coerceAtLeast(0),
                 discoveredAt = 0,
+                sourceKey = volumeName,
+                canonicalPath = physicalPath,
             )
         }
     }
 
-    companion object {
-        const val SCAN_BATCH_SIZE = 192
+    @Suppress("DEPRECATION")
+    private fun legacyPhysicalPath(location: String): String? {
+        val primary = Environment.getExternalStorageDirectory().path.trimEnd('/')
+        val path = location.removePrefix("$primary/")
+        if (path != location) return "external_primary/$path"
+        val parts = location.removePrefix("/storage/").split('/', limit = 2)
+        val volume = parts.firstOrNull()?.lowercase(java.util.Locale.ROOT) ?: return null
+        return if (location.startsWith("/storage/") && parts.size == 2 && '-' in volume) {
+            "$volume/${parts[1]}"
+        } else null
     }
 }
