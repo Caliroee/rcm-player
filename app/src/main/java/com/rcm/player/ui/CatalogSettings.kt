@@ -134,7 +134,7 @@ internal fun MonitoredFoldersContent(
                         HorizontalDivider()
                         ToggleSetting(
                             title = stringResource(R.string.phase3_folder_enabled),
-                            checked = entry.enabled,
+                            checked = entry.enabled && !entry.excluded,
                             onChange = { model.enableFolder(folder, it) },
                         )
                         ToggleSetting(

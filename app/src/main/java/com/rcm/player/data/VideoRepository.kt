@@ -126,7 +126,10 @@ class VideoRepository(
                 treeUri = root?.treeUri,
                 available = root == null || root.treeUri in active,
             )
-        }.sortedBy { normalizeSearch(it.folder.name) }
+        }.sortedWith(
+            compareBy<MonitoredFolder> { it.treeUri == null }
+                .thenBy { normalizeSearch(it.folder.name) },
+        )
     }.flowOn(Dispatchers.Default)
 
     private val contentObserver = object : ContentObserver(null) {
