@@ -104,3 +104,82 @@ A fila de reprodução de itens do MediaStore na versão 0.1.0 segue a pasta do 
 | APKs | Debug de cerca de 19,9 MB com assinatura verificada. Release de verificação de cerca de 3,27 MB, sem assinatura de distribuição. Os dois APKs foram inspecionados e não incluem `INTERNET` nem `ACCESS_NETWORK_STATE`. |
 
 Os arquivos usados no POCO são sintéticos e ficam em `Movies/_teste_player`. Capturas brutas e hierarquias da interface são mantidas localmente. A validação com restrições de bateria do HyperOS, o acesso avançado com concessão manual, a montagem de SD/OTG e a compatibilidade de PiP nas APIs 26–30 ainda estão em aberto. O comparativo de desempenho controlado permanece na fase 4.
+
+## Fase 4 · Candidata 0.3.0 em 30/11/2026
+
+`assembleDebug`, `testDebugUnitTest` e `assembleRelease` passaram. Os 37 testes unitários incluem 15 novos casos de política de desempenho, backup, privacidade do diagnóstico e seleção de faixas. Nas duas variantes, os APKs inspecionados preservaram a ausência de `INTERNET` e `ACCESS_NETWORK_STATE`. O APK de distribuição foi assinado e verificado localmente. [Assinatura e sideload](ASSINATURA.md)
+
+| Artefato | Tamanho | Verificação |
+| --- | ---: | --- |
+| APK debug | 21.854.647 bytes | Assinatura de debug válida. |
+| APK release assinado | 3.449.399 bytes | Esquemas V2 e V3 válidos, ABIs `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`. |
+
+SHA-256 do APK release `ef32768bfc1fe28d74f58d86a423d01efcc69077d6aa1b65b012a0b0ab005868`.
+
+| Verificação | Resultado |
+| --- | --- |
+| POCO · Preferências | O perfil Econômico foi selecionado, e o backup JSON trouxe a escolha de volta para Auto. No POCO, Auto exibiu o perfil ativo Equilibrado. |
+| POCO · Reprodução | O WebM de fases anteriores foi complementado por amostras sintéticas H.264/AAC horizontais e verticais. A amostra horizontal abriu em `PLAYING` no APK debug pelo `ACTION_VIEW`. |
+| POCO · Legenda externa | O menu detectou o SRT adjacente. A validação revelou que o Media3 atribuía um ID de sessão à faixa exibida no menu. Depois da correção, a faixa ficou selecionada, o texto apareceu e a seleção permaneceu após reabrir o vídeo. [Código do Media3](https://github.com/androidx/media/blob/1.11.1/libraries/session/src/main/java/androidx/media3/session/MediaSessionStub.java#L2159) |
+| POCO · Release assinado | A instalação de `com.rcm.player` por sideload passou. A permissão de mídia foi concedida ao pacote de distribuição. A amostra sintética horizontal tocou na sessão Media3. |
+| POCO · Áudio em segundo plano | Com a opção ativa, o vídeo vertical manteve a sessão em `PLAYING` após voltar à tela inicial. A amostra horizontal conservou a reprodução e o serviço em primeiro plano com o display em repouso. O teste durou alguns segundos e usou a política de bateria já configurada no aparelho. |
+| POCO · TalkBack | Com a exploração por toque ativa, a amostra H.264 manteve controles visíveis por mais de seis segundos enquanto tocava. O indicador de foco do TalkBack apareceu no botão Voltar. A verificação foi visual, sem avaliação completa da fala e da ordem de navegação. |
+| API 26 · Aparelho de entrada | Instalação, abertura e H.264 via `ACTION_VIEW` passaram em x86_64 com cerca de 2 GiB e 2 núcleos. O teste revelou uma falha em métodos padrão do Media3 com a delegação do controle de buffer. A correção usa uma subclasse de `DefaultLoadControl` e a reprodução foi confirmada após recompilar. |
+| API 30 · Aparelho de entrada | Instalação, abertura e H.264 via `ACTION_VIEW` passaram em x86_64 com cerca de 2 GiB e 2 núcleos. |
+| API 34 · Tablet | Instalação, abertura e H.264 via `ACTION_VIEW` passaram. Confirmei rótulos de navegação em inglês e português com fonte a 200%, em uma janela de tablet. A imagem AOSP usada não inclui TalkBack. |
+| API 37 · Android 17 | O APK assinado instalou e abriu em um AVD novo. O decodificador H.264 padrão desse ambiente falhou. A ação de decodificação por software reproduziu a mesma amostra com áudio e vídeo. O teste de PiP ficou inconclusivo nessa execução por falta de uma hierarquia acessível na automação. |
+
+### Primeiro quadro no POCO
+
+Medições exploratórias no APK debug com o mesmo MP4 sintético H.264/AAC, partindo de uma nova instância do processo. O intervalo começa no marcador do pedido e termina no callback de primeiro quadro do Media3.
+
+| Preparação da fila | Amostras em ms | Mediana |
+| --- | --- | ---: |
+| Após conexão à sessão | 868,8 · 985,0 · 857,5 | 868,8 ms |
+| Em paralelo à conexão | 672,2 · 980,1 · 835,1 | 835,1 ms |
+
+Os intervalos das duas amostras em debug se sobrepõem. Uma coleta no release anterior ao novo perfil registrou 650,7 ms. A primeira compilação assinada com o perfil registrou 696,8, 451,2 e 467,1 ms. Após a correção de seleção de faixas, o **APK entregue** registrou **517,5, 517,0 e 546,8 ms**, mediana de **517,5 ms**. A meta inicial de 500 ms permanece em aberto.
+
+### Referência histórica no POCO
+
+| Medida | RCM Player 0.3.0 | Mi Video observado na fase 1 |
+| --- | ---: | ---: |
+| Abertura a frio pelo launcher | 237 ms de mediana, com 3 partidas `-S -W` no release assinado, 263 / 237 / 236 ms | 832 ms em uma abertura |
+| PSS na biblioteca | 122.481 kB no release | 580.286 kB |
+| PSS durante a reprodução | 115.658 kB no release com H.264 sintético | 655.125 kB |
+| Primeiro quadro desde o pedido | 517,5 ms de mediana em 3 aberturas no release assinado | Sem medida equivalente |
+
+O release assinado antes de empacotar o perfil gerado nesta fase registrou 663, 305 e 308 ms na abertura. A primeira compilação com o perfil registrou 380, 289 e 270 ms. As três aberturas do APK entregue ficaram abaixo da meta inicial de 600 ms. Os valores do Mi Video são históricos e vêm de outro conjunto de mídia e telas. Um comparativo direto exige a mesma biblioteca, o mesmo arquivo, a mesma tela e condições térmicas equivalentes.
+
+### Macrobenchmark e Baseline Profile
+
+As primeiras tentativas de iniciar a instância Android 17 destinada à coleta ficaram offline. Os benchmarks usaram um AVD Android 14 descartável com dois núcleos. Cada cenário de partida a frio teve oito iterações. A coluna TTID registra o tempo até a primeira exibição no emulador.
+
+| Compilação no AVD | Mínimo | Mediana | Máximo |
+| --- | ---: | ---: | ---: |
+| Sem pré-compilação | 2.263,4 ms | 3.762,5 ms | 5.477,7 ms |
+| Com Baseline Profile | 1.467,0 ms | 1.788,2 ms | 4.148,0 ms |
+| Primeiro quadro do H.264 | 1.868,9 ms | 2.542,2 ms | 2.938,2 ms |
+
+A jornada de abertura gerou 17.408 regras em cada arquivo de perfil. O APK assinado foi verificado com `assets/dexopt/baseline.prof` de 10.859 bytes. As regras de reprodução tiveram coleta no emulador, mas a transferência do perfil bruto excedeu o limite de caminho daquela execução no Windows. O perfil empacotado cobre a abertura. [Comandos e metodologia](../benchmark/README.md)
+
+### Rolagem de 5 mil vídeos
+
+O APK de benchmark indexou 5.000 MP4 sintéticos por SAF no AVD Android 14. A rolagem usou o perfil Auto com Econômico em uso. As oito iterações concluíram. A contagem mediana foi de 289 quadros por iteração, entre 282 e 330.
+
+| Medida | Resultado |
+| --- | --- |
+| Quadros lentos pelo GfxInfo | Mínimo 33,96%, mediana 42,655%, máximo 54,33%. |
+| Duração de CPU por quadro | P50 44,939 ms, P95 66,255 ms, P99 83,719 ms. |
+| Excesso de prazo por quadro | P50 44,416 ms, P95 74,538 ms, P99 102,162 ms. |
+
+O resultado descreve a rolagem nesse emulador. A meta de menos de 2% de quadros lentos em um teste controlado no POCO segue sem confirmação. A execução com 10 mil vídeos permanece na matriz.
+
+### Limites da validação
+
+- A matriz de codecs e contêineres ainda precisa de amostras dedicadas de HEVC, Dolby Vision, AV1, 4K60, VFR e MKV com várias faixas. A validação de legendas externas nesta fase se concentrou em SRT.
+- A validação de armazenamento em SD e OTG requer volumes físicos e concessão manual no modo avançado. A revogação e a revalidação do acesso parcial ainda exigem um teste dedicado.
+- PiP em APIs 26–30, postura dobrável, Bluetooth com fones e interrupções de chamada ficam na matriz restante. O teste de áudio no POCO usou a política de bateria configurada e durou alguns segundos.
+- A inspeção estática e os testes de fábrica de perfis cobrem a política de recursos. A matriz restante inclui uma sessão prolongada de reprodução e rolagem sob observação de ANR e LeakCanary.
+
+As capturas brutas, amostras sintéticas, traces e logs de dispositivo ficam no ambiente local. [Roadmap](ROADMAP.md)

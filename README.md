@@ -6,14 +6,14 @@ Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre 
 
 ## Estado do projeto
 
-O **RCM Player 0.2.0** já compila e roda no POCO X7 Pro. O projeto continua em desenvolvimento, com **80% do escopo estimado para a v1 implementado**. O percentual combina os pesos das fases. Os extras opcionais ficam fora desse cálculo.
+A prévia **0.3.0** marca **85% do escopo estimado da v1**, com a sub-etapa 4.1 concluída. O APK 0.3.0 foi assinado e instalado no POCO X7 Pro durante a validação. [Estado da próxima sub-etapa](docs/PROGRESSO.md)
 
 | Etapa | Peso estimado | Estado |
 | --- | ---: | --- |
 | Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
 | Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
-| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Planejada |
+| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.1 concluída · próxima 4.2 |
 
 ## O que mudou da 0.1.0 para a 0.2.0
 
@@ -48,7 +48,7 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 
 ## Próxima etapa
 
-A fase 4 cobre desempenho em aparelhos de entrada, compatibilidade, TalkBack e fonte a 200%, backup e restauração local de preferências e a entrega do APK release assinado. O [roadmap](docs/ROADMAP.md) detalha os critérios da v1 e os recursos em avaliação para depois dela.
+A 4.2 vai validar fonte a 200%, TalkBack, temas e idioma no POCO, com o backup JSON já implementado. [Relatório de testes](docs/TESTES.md) · [Roadmap](docs/ROADMAP.md) · [Histórico da 0.3.0](CHANGELOG.md#030)
 
 ## Stack
 
@@ -101,6 +101,7 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 - Em **Configurações → Pastas monitoradas**, escolha pastas adicionais ou controle sua inclusão e recursão. O modo avançado exige uma concessão manual no Android e começa desligado.
 - Em **Filtros da biblioteca**, escolha um perfil ou edite os limites. Use **Mostrar vídeos ocultos** para incluir itens escondidos. Pastas com ponto ou `.nomedia` dependem da fonte e do acesso concedido. Em **Itens filtrados**, veja os motivos e defina exceções por vídeo.
 - Em **PiP e segundo plano**, habilite separadamente a janela flutuante ao sair e a reprodução só de áudio. A janela flutuante também pode ser aberta pelo botão do player nos aparelhos compatíveis.
+- Na candidata 0.3.0, **Desempenho** mostra o perfil ativo e permite ajustar ou limpar o cache de miniaturas. **Backup de preferências** exporta ou restaura um documento JSON pelo seletor local. **Privacidade** permite exportar o horário e o código técnico das falhas de reprodução registradas localmente.
 - Use o menu do player para escolher faixas e legendas. A busca automática de uma legenda externa usa os arquivos vizinhos que a origem permite ler. A escolha manual pelo seletor cobre as demais origens.
 - As permissões de mídia dão acesso à biblioteca. O controle de volume por gesto usa o volume de mídia do Android e o player usa `WAKE_LOCK` durante a reprodução. As permissões de serviço são da sessão de mídia.
 - O manifesto exclui `INTERNET` e desabilita o backup automático. A tela **Sobre** mostra o ícone original e inclui os avisos das dependências para consulta offline.
@@ -108,6 +109,8 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 
 ## Documentação
 
+- [Assinatura, sideload e armazenamento da chave](docs/ASSINATURA.md)
+- [Macrobenchmark e Baseline Profile](benchmark/README.md)
 - [Histórico de versões e código novo](CHANGELOG.md)
 - [Roadmap, critérios de entrega e recursos futuros](docs/ROADMAP.md)
 - [Arquitetura e fases](docs/ARQUITETURA.md)

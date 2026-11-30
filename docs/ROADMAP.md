@@ -2,14 +2,14 @@
 
 O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para usar a própria biblioteca no celular, sem anúncios, recomendações ou dependência de conexão. A v1 tem foco em reprodução offline e instalação por APK.
 
-**Versão atual 0.2.0 · 80% do escopo estimado da v1 implementado.** A estimativa soma os pesos abaixo. Os resultados de desempenho e a compatibilidade da v1 serão avaliados na fase 4. Os recursos opcionais ficam fora desse cálculo.
+**Prévia 0.3.0 · 85% do escopo estimado da v1.** A 4.1 está concluída. Os recursos opcionais ficam fora do cálculo. [Progresso entre sessões](PROGRESSO.md)
 
 | Fase | Peso na v1 | Estado | Entrega |
 | --- | ---: | --- | --- |
 | 0 e 1 · Ambiente e análise | 10% | Concluídas | Ambiente Android, observação do Mi Video, medidas exploratórias e arquitetura independente. |
 | 2 · Versão 0.1.0 | 40% | Concluída | Biblioteca MediaStore, player e abertura por outros apps. |
 | 3 · Versão 0.2.0 | 30% | Implementada | SAF, fontes adicionais, filtros, ocultos, PiP e áudio em segundo plano. |
-| 4 · Preparação da v1 | 20% | Planejada | Desempenho, acessibilidade, preferências e distribuição. |
+| 4 · Preparação da v1 | 20% | 4.1 concluída · próxima 4.2 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
 | 5 · Ampliações | — | Em avaliação | Melhorias de biblioteca e player, atalhos, proteção de ocultos e variante opcional com codecs extras. |
 
 [Histórico por versão e código novo](../CHANGELOG.md) · [Arquitetura](ARQUITETURA.md) · [Relatório de testes](TESTES.md)
@@ -24,11 +24,21 @@ O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para 
 
 ## Fase 4 · Preparação da v1
 
+A 0.3.0 reúne os perfis de desempenho, o backup JSON, o diagnóstico local, a revisão inicial de acessibilidade e a assinatura de distribuição. A fase fecha em uma sub-etapa por sessão, reaproveitando a evidência disponível. [Resultados da fase 4](TESTES.md) · [Assinatura](ASSINATURA.md)
+
+| Sub-etapa | Meta da v1 | Estado e aceite restante |
+| --- | ---: | --- |
+| 4.1 · Desempenho e preferências | 85% | Concluída na 0.3.0. |
+| 4.2 · Backup, acessibilidade e idioma | 89% | Backup verificado. Falta uma passada rápida nas três telas principais do POCO. |
+| 4.3 · Release assinado | 93% | Assinatura e atualização verificadas na 0.3.0. Falta revisar e instalar a `v1.0.0-rc1`. |
+| 4.4 · Medição essencial | 97% | Perfil de abertura disponível. Falta rolagem de 5 mil no POCO e uma passada em debug com LeakCanary/StrictMode. |
+| 4.5 · Compatibilidade e aceite | 100% | Completar a matriz enxuta e marcar `v1.0.0`. |
+
 ### 1. Desempenho e uso de recursos
 
-- Implementar perfis **Auto, Econômico, Equilibrado e Alto**. O modo Auto deve combinar classe de memória, indicação de pouca RAM, núcleos disponíveis e classe de desempenho de mídia quando disponível. Respeitar a economia de bateria.
-- Calibrar os limites de memória e disco das miniaturas, o paralelismo do scanner e os buffers para arquivos locais. Expor tamanho do cache e limpeza em Configurações. Manter a geração de miniaturas fora da thread principal.
-- Medir abertura a frio, primeiro quadro, memória e rolagem com Macrobenchmark e gerar Baseline Profile para os fluxos mais usados. Exercitar a biblioteca paginada com 5 mil e 10 mil vídeos sintéticos e verificar atualização incremental com mudanças no catálogo.
+- Os perfis **Auto, Econômico, Equilibrado e Alto** ajustam cache, miniaturas, paralelismo e buffer. Auto combina a classe de memória, a indicação de pouca RAM, os núcleos e a classe de desempenho de mídia. A economia do Android aplica temporariamente Econômico.
+- Configurações exibe o perfil em uso, o limite de disco e a ação para limpar miniaturas. A geração de miniaturas e a leitura dos metadados ocorrem fora da thread principal.
+- A partida e o primeiro quadro foram medidos nos ambientes registrados no relatório. O perfil de abertura está no APK. A 4.4 se concentra na partida e na rolagem de 5 mil vídeos no POCO. Rodar 10 mil uma vez somente se 5 mil passar com folga. Reutilizar a referência do Mi Video e fazer no máximo uma nova coleta se a comparabilidade exigir.
 - Comparar a memória com a referência em condições equivalentes. Usar StrictMode e ferramenta de detecção de vazamentos em debug. Registrar versões, amostras, procedimento e resultados reproduzíveis.
 
 | Métrica | Meta inicial |
@@ -44,20 +54,20 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ### 2. Compatibilidade, reprodução e permissões
 
-- Cobrir o POCO e emuladores Android nas APIs 26, 30, 34 e na versão estável usada para a entrega. Incluir um perfil próximo de 2 GB de RAM e dois núcleos em uma imagem compatível, além de tablet e dobrável.
+- O POCO e emuladores nas APIs 26, 30, 34 e 37 passaram pela instalação, abertura e reprodução H.264, com decodificação por software na API 37 emulada. O aceite da 4.5 usa POCO, API 26 e API 34, com cerca de 2 GB e dois núcleos em um emulador. API 30, tablet e dobrável ficam no checklist opcional.
 - Validar a seleção parcial de mídia, a revogação de acesso, a migração mantendo histórico e preferências, o SAF em SD e OTG e o modo avançado com autorização manual.
 - Exercitar rotação, retomada após morte do processo, PiP nas APIs 26–30, áudio com tela bloqueada, mudança de foco de áudio, desconexão de fone e economia de bateria. Verificar o áudio sob as restrições do HyperOS.
-- Testar amostras de H.264, HEVC de 8 e 10 bits, VP9, AV1, 4K60, VFR, vídeo vertical, AVI e MKV com múltiplas faixas. Verificar legendas embutidas e externas SRT, ASS/SSA e WebVTT, incluindo estilos, descoberta e seleção manual. Registrar as limitações observadas por formato e aparelho.
+- Rodar uma vez o lote enxuto de aproximadamente dez amostras de H.264, HEVC de 8 e 10 bits, VP9, AV1, 4K60, vídeo vertical, AVI e MKV com múltiplas faixas. Registrar as limitações observadas por formato e aparelho.
 
 ### 3. Acessibilidade, idioma e preferências
 
-- Revisar navegação por TalkBack, ordem do foco, rótulos, contraste, alvos de toque e alternativas aos gestos. Conferir a interface com fonte a 200%, janelas grandes e tradução pt-BR e inglês.
-- Completar os grupos de preferências previstos para a v1, com destaque para Desempenho e Privacidade. Validar claro, escuro, preto AMOLED e cores dinâmicas.
-- Implementar exportação e restauração de preferências em JSON local versionado. Validar entradas e indicar as pastas SAF que precisam de nova concessão após a restauração. Manter o backup automático do Android desativado.
+- O TalkBack foi verificado visualmente no player do POCO, e a navegação em português e inglês foi verificada no tablet emulado com fonte a 200%. A revisão completa de foco, contraste e alternativas aos gestos continua na matriz.
+- Configurações ganhou Desempenho e a exportação de diagnóstico em Privacidade, além dos grupos Áudio e Vídeo. A matriz de aparência inclui claro, escuro, preto AMOLED e cores dinâmicas.
+- O backup em JSON local versionado foi exportado e restaurado no POCO. O seletor da nova instalação permite conceder novamente as pastas SAF. O backup automático do Android continua desativado.
 
 ### 4. Distribuição e aceite
 
-- Gerar APK debug para testes e APK release com R8 e redução de recursos. Assinar o release com chave local, verificar o certificado e testar atualização preservando os dados. Documentar como guardar a chave e a senha fora do Git.
+- Os APKs debug e release foram gerados. O release com R8 foi assinado localmente, instalado no POCO e atualizado com o mesmo certificado. [Como guardar a chave](ASSINATURA.md)
 - Conferir permissões e componentes do manifesto final, ausência de acesso à internet, licenças locais e funcionamento por sideload. Atualizar o README com instruções de build, instalação e escolha de player padrão.
 - Publicar as medições comparáveis, os resultados da matriz e as limitações conhecidas. A v1 será marcada quando os fluxos essenciais, a atualização e o APK assinado passarem pelos testes definidos.
 

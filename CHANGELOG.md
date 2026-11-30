@@ -1,5 +1,17 @@
 # Histórico de versões do RCM Player
 
+## 0.3.0
+
+**Prévia 0.3.0 · Sub-etapa 4.1 concluída · 85% da v1**
+
+- Perfis Auto, Econômico, Equilibrado e Alto ajustam miniaturas, limites de cache, concorrência e buffers de vídeos locais. O modo de economia do Android aplica temporariamente o perfil Econômico.
+- Exportação e restauração de preferências em JSON validado e versionado. A exportação do diagnóstico local usa apenas horário UTC e código técnico da falha de reprodução.
+- Controles do player preservados durante exploração por toque, barra de progresso com rótulos em português e inglês e layout que se ajusta a fontes maiores.
+- Corrigida a seleção de faixas de áudio e legendas entre o serviço Media3 e a interface. A legenda SRT sintética permaneceu selecionada depois de reabrir o vídeo no POCO.
+- Módulo de Macrobenchmark para medir partida a frio, primeiro quadro e rolagem com biblioteca sintética. A distribuição assinada inclui o Baseline Profile de abertura. StrictMode e LeakCanary ficam disponíveis em debug.
+
+[Resultados e limitações](docs/TESTES.md) · [Distribuição assinada](docs/ASSINATURA.md)
+
 ## 0.2.0
 
 **29 de novembro de 2026 · Prévia de desenvolvimento**
