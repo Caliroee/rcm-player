@@ -6,14 +6,14 @@ Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre 
 
 ## Estado do projeto
 
-A prévia **0.3.0** marca **85% do escopo estimado da v1**, com a sub-etapa 4.1 concluída. O APK 0.3.0 foi assinado e instalado no POCO X7 Pro durante a validação. [Estado da próxima sub-etapa](docs/PROGRESSO.md)
+A prévia **0.3.0** marca **89% do escopo estimado da v1** após a 4.2. O APK 0.3.0 foi assinado e instalado no POCO X7 Pro durante a validação. A passada conjunta com TalkBack e fonte a 200% no POCO segue pendente. [Progresso e pendências](docs/PROGRESSO.md)
 
 | Etapa | Peso estimado | Estado |
 | --- | ---: | --- |
 | Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
 | Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
-| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.1 concluída · próxima 4.2 |
+| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.2 encerrada com pendência de validação · próxima 4.3 |
 
 ## O que mudou da 0.1.0 para a 0.2.0
 
@@ -48,7 +48,7 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 
 ## Próxima etapa
 
-A 4.2 vai validar fonte a 200%, TalkBack, temas e idioma no POCO, com o backup JSON já implementado. [Relatório de testes](docs/TESTES.md) · [Roadmap](docs/ROADMAP.md) · [Histórico da 0.3.0](CHANGELOG.md#030)
+A próxima sub-etapa é a 4.3, com a revisão e a instalação da candidata assinada `v1.0.0-rc1`. [Relatório de testes](docs/TESTES.md) · [Roadmap](docs/ROADMAP.md) · [Histórico da 0.3.0](CHANGELOG.md#030)
 
 ## Stack
 

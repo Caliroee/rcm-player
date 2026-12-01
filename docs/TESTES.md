@@ -183,3 +183,10 @@ O resultado descreve a rolagem nesse emulador. A meta de menos de 2% de quadros 
 - A inspeção estática e os testes de fábrica de perfis cobrem a política de recursos. A matriz restante inclui uma sessão prolongada de reprodução e rolagem sob observação de ANR e LeakCanary.
 
 As capturas brutas, amostras sintéticas, traces e logs de dispositivo ficam no ambiente local. [Roadmap](ROADMAP.md)
+
+## Sub-etapa 4.2
+
+- `assembleDebug` verde e 7 testes de `SettingsBackupCodecTest` passaram. A exportação e restauração no POCO foram reaproveitadas da validação anterior.
+- Uma passada na 0.3.0 instalada confirmou Biblioteca em pt-BR, seleção de Claro, Escuro, Preto AMOLED e Cor dinâmica, e restauração do tema Escuro. O player reproduziu H.264 e expôs os rótulos da posição, reprodução, opções e saltos.
+- Os recursos de texto e plurais de pt-BR e inglês têm as mesmas chaves. A verificação visual anterior em inglês com fonte a 200% foi feita no tablet emulado.
+- A passada desta sessão usou fonte a 90% e TalkBack desligado. O uso conjunto de TalkBack e fonte a 200% nas três telas do POCO permanece como pendência de validação. [Progresso](PROGRESSO.md)
