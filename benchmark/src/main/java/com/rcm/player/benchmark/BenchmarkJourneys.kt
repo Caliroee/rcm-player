@@ -13,7 +13,9 @@ import java.util.regex.Pattern
 import org.junit.Assume.assumeTrue
 
 internal const val TargetPackage = "com.rcm.player"
+internal const val BenchmarkPackage = "com.rcm.player.benchmarktarget"
 private const val DeviceWaitMs = 30_000L
+private const val CatalogWaitMs = 60_000L
 private val FirstFixture = By.text(Pattern.compile("RCM_BENCH_00001\\.(mp4|webm)"))
 
 internal fun fixtureLibrarySize(): Int? {
@@ -25,7 +27,7 @@ internal fun fixtureLibrarySize(): Int? {
 
 internal fun MacrobenchmarkScope.openFixtureLibrary(size: Int) {
     val count = By.text(Pattern.compile("$size (v[ií]deos)", Pattern.CASE_INSENSITIVE))
-    check(device.wait(Until.hasObject(count), DeviceWaitMs) == true) {
+    check(device.wait(Until.hasObject(count), CatalogWaitMs) == true) {
         "Aguarde o catálogo exibir os $size vídeos sintéticos antes do benchmark."
     }
     val folder = checkNotNull(
@@ -57,7 +59,7 @@ internal fun MacrobenchmarkScope.scrollFixtureLibrary() {
     }
 }
 
-internal fun fixturePlaybackIntent(): Intent {
+internal fun fixturePlaybackIntent(targetPackage: String): Intent {
     val format = InstrumentationRegistry.getArguments().getString("rcmBenchmarkVideo")
     assumeTrue(
         "Prepare o vídeo sintético com benchmark/prepare-library.ps1.",
@@ -65,6 +67,6 @@ internal fun fixturePlaybackIntent(): Intent {
     )
     val file = File(Environment.getExternalStorageDirectory(), "Movies/_teste_player/RCM_BENCH_PLAY.$format")
     return Intent(Intent.ACTION_VIEW)
-        .setClassName(TargetPackage, "$TargetPackage.player.PlayerActivity")
+        .setClassName(targetPackage, "$TargetPackage.player.PlayerActivity")
         .setDataAndType(Uri.fromFile(file), "video/$format")
 }

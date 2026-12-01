@@ -33,7 +33,7 @@ class BaselineProfileGenerator {
 
     @Test
     fun openPlayer() {
-        val intent = fixturePlaybackIntent()
+        val intent = fixturePlaybackIntent(TargetPackage)
         profile.collect(packageName = TargetPackage, includeInStartupProfile = false) {
             pressHome()
             startActivityAndWait(intent)

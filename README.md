@@ -6,14 +6,14 @@ Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre 
 
 ## Estado do projeto
 
-A candidata assinada **1.0.0-rc1** marca **93% do escopo estimado da v1**. Ela foi instalada sobre a 0.3.0 no POCO X7 Pro e inclui a nova aba **Sobre → Agradecimentos**. [Progresso e pendências](docs/PROGRESSO.md)
+O projeto chegou a **97% do escopo estimado da v1** com a candidata assinada **1.0.0-rc1**. Ela foi instalada sobre a 0.3.0 no POCO X7 Pro e inclui a nova aba **Sobre → Agradecimentos**. [Progresso e pendências](docs/PROGRESSO.md)
 
 | Etapa | Peso estimado | Estado |
 | --- | ---: | --- |
 | Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
 | Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
-| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.3 concluída · próxima 4.4 |
+| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.4 concluída · próxima 4.5 |
 
 ## O que mudou da 0.1.0 para a 0.2.0
 
@@ -48,7 +48,7 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 
 ## Próxima etapa
 
-A 4.4 mede a partida e a rolagem em uma biblioteca sintética de 5 mil vídeos no POCO. [Relatório de testes](docs/TESTES.md) · [Roadmap](docs/ROADMAP.md) · [Histórico da candidata](CHANGELOG.md#100-rc1)
+O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de testes](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md) · [Histórico da candidata](CHANGELOG.md#100-rc1)
 
 ## Stack
 

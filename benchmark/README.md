@@ -6,12 +6,12 @@ O módulo `:benchmark` usa Macrobenchmark 1.5.0 para medir o app com uma variant
 
 Use um dispositivo de teste autorizado, com a tela desbloqueada. A geração sem root usa Android 13 ou posterior. Para tempos comparáveis, use um aparelho físico e mantenha iguais a taxa de atualização, a temperatura, o estado de bateria, a versão do sistema, o conjunto de vídeos e o perfil de desempenho. Resultados de emulador servem para verificar a execução.
 
-Os comandos abaixo usam PowerShell. Troque o serial pelo dispositivo que deseja medir. A variante `benchmarkRelease` usa o pacote `com.rcm.player` e a assinatura de debug. Use um ambiente sem a versão de distribuição desse pacote.
+Os comandos abaixo usam PowerShell. Troque o serial pelo dispositivo que deseja medir. A variante `benchmarkRelease` usa o pacote `com.rcm.player.benchmarktarget` e a assinatura de debug. Ela pode ser instalada junto com a versão de distribuição. A variante `nonMinifiedRelease`, usada para gerar perfis, ainda usa `com.rcm.player` com assinatura de debug. Gere perfis em um dispositivo de teste dedicado.
 
 ```powershell
 $rcmAdb = Join-Path $env:ANDROID_HOME 'platform-tools/adb.exe'
 $env:ANDROID_SERIAL = 'emulator-5580'
-.\gradlew.bat :app:installNonMinifiedRelease
+.\gradlew.bat :app:installBenchmarkRelease
 ```
 
 Para reproduzir o vídeo no benchmark, conceda acesso aos vídeos à variante de teste pelo aplicativo. Para preparar a amostra, use um clipe sintético MP4 em H.264 ou WebM decodificável no dispositivo. O vídeo deve ter pelo menos 3 s e 200 kB.
@@ -42,6 +42,14 @@ $rcmBenchmarkDir = Join-Path $env:TEMP 'rcm-bench'
 ```
 
 ## Rodar e ler as medições
+
+Na medição essencial da v1, selecione apenas a partida com perfil e a rolagem de 5 mil vídeos.
+
+```powershell
+.\gradlew.bat :benchmark:connectedBenchmarkReleaseAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.rcm.player.benchmark.PlayerBenchmarks#startupWithBaselineProfile,com.rcm.player.benchmark.PlayerBenchmarks#scrollFiveThousandVideos' '-Pandroid.testInstrumentationRunnerArguments.rcmBenchmarkLibrarySize=5000'
+```
+
+A jornada `scrollTenThousandVideos` usa uma iteração de checagem. Rode-a somente se a rolagem de 5 mil estiver abaixo da meta com folga. O conjunto completo de jornadas também pode ser executado em um dispositivo dedicado.
 
 ```powershell
 .\gradlew.bat :benchmark:connectedBenchmarkReleaseAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.rcm.player.benchmark.PlayerBenchmarks' '-Pandroid.testInstrumentationRunnerArguments.rcmBenchmarkVideo=mp4' '-Pandroid.testInstrumentationRunnerArguments.rcmBenchmarkLibrarySize=5000'

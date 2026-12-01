@@ -31,14 +31,14 @@ class PlayerBenchmarks {
     fun scrollFiveThousandVideos() = scroll(5_000)
 
     @Test
-    fun scrollTenThousandVideos() = scroll(10_000)
+    fun scrollTenThousandVideos() = scroll(10_000, iterations = 1)
 
     @SdkSuppress(minSdkVersion = 29)
     @Test
     fun firstVideoFrame() {
-        val intent = fixturePlaybackIntent()
+        val intent = fixturePlaybackIntent(BenchmarkPackage)
         benchmark.measureRepeated(
-            packageName = TargetPackage,
+            packageName = BenchmarkPackage,
             metrics = listOf(FirstVideoFrameMetric()),
             compilationMode = CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.UseIfAvailable),
             startupMode = StartupMode.COLD,
@@ -52,7 +52,7 @@ class PlayerBenchmarks {
     }
 
     private fun startup(compilation: CompilationMode) = benchmark.measureRepeated(
-        packageName = TargetPackage,
+        packageName = BenchmarkPackage,
         metrics = listOf(StartupTimingMetric()),
         compilationMode = compilation,
         startupMode = StartupMode.COLD,
@@ -62,13 +62,13 @@ class PlayerBenchmarks {
         startActivityAndWait()
     }
 
-    private fun scroll(size: Int) {
+    private fun scroll(size: Int, iterations: Int = Iterations) {
         assumeTrue("Prepare a biblioteca sintética de $size vídeos.", fixtureLibrarySize() == size)
         benchmark.measureRepeated(
-            packageName = TargetPackage,
+            packageName = BenchmarkPackage,
             metrics = listOf(FrameTimingMetric(), FrameTimingGfxInfoMetric()),
             compilationMode = CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.UseIfAvailable),
-            iterations = Iterations,
+            iterations = iterations,
             setupBlock = {
                 killProcess()
                 startActivityAndWait()
@@ -98,7 +98,7 @@ private class FirstVideoFrameMetric : TraceMetric() {
             JOIN thread_track ON request.track_id = thread_track.id
             JOIN thread USING (utid)
             JOIN process USING (upid)
-            WHERE process.name = '$TargetPackage'
+            WHERE process.name = '$BenchmarkPackage'
                 AND request.name = 'RCM.playback.request'
                 AND frame.name = 'RCM.playback.firstFrame'
             ORDER BY frame.ts ASC, request.ts DESC

@@ -2,10 +2,11 @@
 
 ## 1.0.0-rc1
 
-**Candidata assinada · Sub-etapa 4.3 concluída · 93% da v1**
+**Candidata assinada · Sub-etapa 4.4 concluída · 97% da v1**
 
 - **Sobre → Agradecimentos** recebeu uma aba em português e inglês com os créditos a Wilson, Lorraine, Gabriel e Renato, incluindo o incentivo à criação do app e a autoria do logo.
 - O APK com R8 foi assinado com o certificado existente e instalado sobre a 0.3.0 no POCO. A preferência de grade foi preservada, e a amostra H.264 tocou após a atualização. [Validação da 4.3](docs/TESTES.md#sub-etapa-43)
+- A variante de medição ganhou um pacote próprio. No POCO, a partida a frio com perfil teve mediana de 338,3 ms, e a rolagem de 5 mil vídeos registrou 0% de quadros lentos pelo GfxInfo. [Validação da 4.4](docs/TESTES.md#sub-etapa-44)
 
 ## 0.3.0
 

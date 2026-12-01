@@ -198,3 +198,18 @@ As capturas brutas, amostras sintéticas, traces e logs de dispositivo ficam no 
 - No mesmo smoke no POCO, o Android aceitou a atualização sobre a 0.3.0. A escolha de grade persistiu após abrir novamente o app e foi restaurada para lista, o estado anterior ao teste.
 - Em **Sobre**, a aba **Agradecimentos** exibiu os quatro créditos e o acesso a **Licenças** ficou disponível. A amostra H.264 foi reproduzida na candidata.
 - O APK assinado tem 3.453.495 bytes. SHA-256 `c62a68cf0f62e7983825ae0ae4d618449208ff54b190c2548adc01dc2164203f`. [Assinatura e guarda da chave](ASSINATURA.md)
+
+## Sub-etapa 4.4
+
+No POCO com Android 16, a variante `benchmarkRelease` usou um pacote próprio e o Baseline Profile de abertura já empacotado. A candidata assinada continuou instalada. A biblioteca de teste continha somente 5.000 MP4 sintéticos de 313.910 bytes, acessíveis por SAF em `Movies/_teste_player/RCM_BENCHMARK_5000`. A contagem foi conferida antes da execução. [Comandos e metodologia](../benchmark/README.md)
+
+| Cenário | Resultado no POCO | Meta |
+| --- | --- | --- |
+| Partida a frio com perfil, 8 iterações | TTID de 311,1 ms a 386,0 ms, mediana de 338,3 ms | Abaixo de 600 ms · atingida |
+| Rolagem de 5 mil vídeos, 8 iterações | 0% de quadros lentos pelo GfxInfo em cada iteração, com mediana de 309 quadros. CPU P95 de 7,1 ms e P99 de prazo em −4,0 ms | Abaixo de 2% · atingida |
+
+A checagem complementar com 10 mil vídeos teve uma execução. A biblioteca exibiu os 10.000 itens antes do teste. Após reiniciar o processo, a preparação do Macrobenchmark atingiu o limite de 60 s de espera pela contagem. A rolagem de 10 mil ficou sem medição. Os clipes sintéticos das duas pastas ocupam cerca de 4,4 GiB em `Movies/_teste_player`.
+
+O Mi Video registrou 832 ms em uma abertura na fase 1, com outra biblioteca e outro método. O valor foi reaproveitado como referência histórica de partida. Uma comparação direta de rolagem exige a mesma biblioteca e metodologia. [Análise de referência](ANALISE_REFERENCIA.md)
+
+A passada em debug percorreu Biblioteca, Configurações e a reprodução de um H.264 sintético. A sessão confirmou o estado de reprodução e o controle Pausar. O StrictMode registrou 35 avisos de leitura e 5 de escrita em disco no processo, incluindo chamadas que passam pela biblioteca e pelo player. O LeakCanary monitorou objetos ao sair do player. A passada curta ficou sem relatório de vazamento confirmado ou exceção fatal no log do processo.

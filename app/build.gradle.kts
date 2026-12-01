@@ -47,6 +47,9 @@ android {
 
 androidComponents {
     onVariants(selector().all()) { variant ->
+        if (variant.buildType == "benchmarkRelease") {
+            variant.applicationId.set("com.rcm.player.benchmarktarget")
+        }
         if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
             variant.manifestPlaceholders.put("rcmProfileReceiver", "true")
         }

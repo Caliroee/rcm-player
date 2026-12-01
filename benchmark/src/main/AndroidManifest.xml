@@ -2,5 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
         <package android:name="com.rcm.player" />
+        <package android:name="com.rcm.player.benchmarktarget" />
     </queries>
 </manifest>
