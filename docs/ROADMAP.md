@@ -71,17 +71,20 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 - Conferir permissões e componentes do manifesto final, ausência de acesso à internet, licenças locais e funcionamento por sideload. Atualizar o README com instruções de build, instalação e escolha de player padrão.
 - Publicar as medições comparáveis, os resultados da matriz e as limitações conhecidas. A v1 será marcada quando os fluxos essenciais, a atualização e o APK assinado passarem pelos testes definidos.
 
-## Melhorias em avaliação
+## Fase 5 · Ampliações
 
-Os itens abaixo são candidatos para a etapa seguinte. A ordem depende dos resultados da v1 e do custo em desempenho, tamanho e manutenção.
+A fase começou pela aparência na versão de desenvolvimento `1.1.0-dev`. As próximas sub-etapas seguem uma por vez.
 
-| Prioridade | Área | Candidatos |
+| Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |
-| P1 · Importante | Biblioteca | Seleção múltipla, compartilhamento, renomeação e lixeira com as confirmações do Android. Favoritos, limpeza de histórico, revisão do modo privado e detalhes de arquivo com caminho, tamanho, FPS, bitrate, codecs e faixas. |
-| P1 · Importante | Player | Repetição A–B, fila simples, atraso de legenda, reforço de volume com aviso de distorção e prévia na barra em aparelhos compatíveis. |
-| P1 · Importante | Compatibilidade | Mensagens com ações para codecs indisponíveis, captura de quadro e ampliação dos testes de teclas de mídia, teclado, controle remoto e Bluetooth. |
-| P2 · Opcional | Acesso rápido e privacidade | Atalho **Continuar assistindo** e proteção de **Mostrar vídeos ocultos** por biometria ou PIN. |
-| P2 · Opcional | Codecs adicionais | Avaliar uma variante `full` com a extensão FFmpeg do Media3. Documentar compilação, licenças, peso e formatos reais antes de distribuir. |
+| 5.1 | Identidade RcM | Concluída na versão de teste. RcM Escuro, RcM Claro e RcM Brand Impact em Aparência, preferência persistente e crédito em Sobre. |
+| 5.2 · P1 | Favoritos e histórico | Favoritar, mostrar favoritos, limpar histórico e verificar o modo privado. |
+| 5.3 · P1 | Gestão de arquivos | Seleção múltipla, compartilhamento, renomeação e lixeira com as confirmações do Android. Detalhes de arquivo e faixas. |
+| 5.4 · P1 | Controles do player | Repetição A–B, fila simples e prévia na barra em aparelhos compatíveis. |
+| 5.5 · P1 | Áudio e legendas | Atraso de legenda e reforço de volume com aviso de distorção. |
+| 5.6 · P1 | Compatibilidade | Ações para codecs indisponíveis, captura de quadro e testes com teclas de mídia, teclado, controle remoto e Bluetooth. |
+| 5.7 · P2 | Acesso rápido e privacidade | Atalho **Continuar assistindo** e proteção de **Mostrar vídeos ocultos** por biometria ou PIN. |
+| 5.8 · P2 | Codecs adicionais | Avaliar a extensão FFmpeg em uma variante `full`, incluindo compilação, licenças, tamanho e formatos suportados. |
 
 Streaming e legendas online estão fora do escopo da v1. Uma eventual variante com rede seria avaliada separadamente.
 

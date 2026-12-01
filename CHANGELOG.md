@@ -1,5 +1,10 @@
 # Histórico de versões do RCM Player
 
+## Em desenvolvimento · 1.1.0-dev
+
+- **Configurações → Aparência → Tema** ganhou RcM Escuro, RcM Claro e RcM Brand Impact. O RcM Escuro é o padrão quando ainda não há tema escolhido. As preferências salvas e os backups existentes continuam válidos.
+- Os temas conectam as cores oficiais RcM à biblioteca, às configurações e ao player. Brand Impact usa o cabeçalho crimson e superfícies Obsidian para leitura. A seção Sobre inclui o crédito a RcM.
+
 ## 1.0.0
 
 **Versão assinada · Sub-etapa 4.5 concluída · 100% do escopo de aceite da v1**

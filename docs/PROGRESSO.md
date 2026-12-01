@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**Versão 1.0.0 · 100% do escopo de aceite da v1 · 4.5 concluída**
+**Versão em desenvolvimento 1.1.0-dev · 5.1 concluída · v1.0.0 publicada**
 
 ## Feito
 
@@ -12,10 +12,11 @@
 - 4.4 com `assembleDebug` e APKs de medição verdes. O Baseline Profile existente foi reaproveitado. No POCO, a partida a frio teve mediana de 338,3 ms e a rolagem de 5 mil vídeos sintéticos registrou 0% de quadros lentos pelo GfxInfo em 8 iterações. Passada em debug feita em Biblioteca, Configurações e reprodução H.264. [Validação da 4.4](TESTES.md#sub-etapa-44)
 - 4.5 com builds debug e release verdes e APK assinado instalado sobre a RC1. Nove amostras passaram no POCO. Android 8 e 14 emulados reproduziram H.264. Rotação, entrada em PiP, desconexão Bluetooth, tela bloqueada, perda de foco e revogação foram confirmadas na matriz. [Validação da 4.5](TESTES.md#sub-etapa-45)
 - As duas pastas com os 15 mil clipes sintéticos de benchmark foram removidas do POCO. O índice do Android ficou sem registros dessas pastas e o carregamento da biblioteca terminou. [Registro da limpeza](TESTES.md#sub-etapa-44)
+- O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#em-desenvolvimento--110-dev)
 
 ## Falta
 
-- Ampliações opcionais da fase 5 aguardam autorização. [Roadmap](ROADMAP.md)
+- Próximas ampliações da fase 5 entram uma por vez. [Roadmap](ROADMAP.md#fase-5--ampliações)
 
 ## Pendências conhecidas
 
@@ -23,11 +24,12 @@
 - A mediana histórica até o primeiro quadro no POCO foi de 517,5 ms. O StrictMode registrou acessos a disco durante a passada curta em debug. O Mi Video tem uma abertura histórica de 832 ms, medida em outro cenário. [Medições](TESTES.md)
 - A única checagem de 10 mil terminou na preparação. A biblioteca exibiu 10.000 itens antes do teste e a espera pela contagem após reiniciar o app atingiu o limite de 60 s. [Medições](TESTES.md#sub-etapa-44)
 - O fechamento do PiP no POCO ficou inconclusivo nesta passada. Há verificação anterior de fechamento no Android 17 emulado. A checagem complementar de PiP nas APIs 26–30 e de áudio prolongado sob restrições de bateria continua registrada no roadmap.
+- O vermelho do Brand Impact foi conferido pelo token `#FA124E` no código. A comparação numérica pela captura com perfil ICC do POCO ficou inconclusiva.
 
 ## Próximo passo exato
 
-Aguardar autorização explícita para a fase 5. Ao receber o OK, usar a seção da fase 5 no roadmap para propor sub-etapas pequenas a partir da `v1.0.0`.
+Após receber **continue**, iniciar apenas a **5.2**. Verificar a persistência de favoritos e histórico na biblioteca. Implementar a lista de favoritos e a limpeza de histórico, com uma checagem de que o modo privado preserva essa escolha.
 
 ## Ideias futuras
 
-As ampliações P1/P2 estão no roadmap. A fase 5 depende de autorização.
+As ampliações P1/P2 estão no roadmap da fase 5.

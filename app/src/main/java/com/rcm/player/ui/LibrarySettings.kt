@@ -372,6 +372,7 @@ internal fun PreferenceGroup(label: Int, content: @Composable () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = rcmCardBorder(),
         ) { Column { content() } }
     }
 }
@@ -536,6 +537,7 @@ private fun DefaultPlayerHelp() {
         }
         item {
             Button(
+                colors = rcmButtonColors(),
                 onClick = {
                     try {
                         context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
@@ -598,6 +600,9 @@ private fun AboutContent(onLicenses: () -> Unit) {
             Text(stringResource(R.string.library_about_body), style = MaterialTheme.typography.bodyLarge)
         }
         item {
+            Text(stringResource(R.string.library_about_credit), style = MaterialTheme.typography.labelLarge)
+        }
+        item {
             TextButton(onClick = onLicenses) { Text(stringResource(R.string.library_licenses)) }
         }
     }
@@ -641,6 +646,9 @@ private fun LicensesContent() {
 }
 
 private fun AppTheme.label(): Int = when (this) {
+    AppTheme.RCM_DARK -> R.string.library_theme_rcm_dark
+    AppTheme.RCM_LIGHT -> R.string.library_theme_rcm_light
+    AppTheme.RCM_BRAND_IMPACT -> R.string.library_theme_rcm_impact
     AppTheme.SYSTEM -> R.string.library_theme_system
     AppTheme.LIGHT -> R.string.library_theme_light
     AppTheme.DARK -> R.string.library_theme_dark

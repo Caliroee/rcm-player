@@ -1,15 +1,20 @@
 package com.rcm.player.ui
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.settings.AppTheme
 
@@ -65,11 +70,121 @@ private val Amoled = Night.copy(
     surfaceContainerHigh = Color(0xFF181F20),
 )
 
+private val RcmCrimson = Color(0xFFFA124E)
+internal val RcmNeon = Color(0xFF04EC18)
+private val RcmObsidian = Color(0xFF121212)
+private val RcmWhite = Color(0xFFFFFFFF)
+
+private val RcmDark = darkColorScheme(
+    primary = RcmCrimson,
+    onPrimary = RcmObsidian,
+    primaryContainer = RcmCrimson,
+    onPrimaryContainer = RcmObsidian,
+    inversePrimary = RcmObsidian,
+    secondary = RcmNeon,
+    onSecondary = RcmObsidian,
+    secondaryContainer = RcmNeon,
+    onSecondaryContainer = RcmObsidian,
+    tertiary = RcmNeon,
+    onTertiary = RcmObsidian,
+    tertiaryContainer = RcmNeon,
+    onTertiaryContainer = RcmObsidian,
+    background = RcmObsidian,
+    onBackground = RcmWhite,
+    surface = RcmObsidian,
+    onSurface = RcmWhite,
+    surfaceVariant = RcmObsidian,
+    onSurfaceVariant = RcmWhite,
+    surfaceTint = RcmObsidian,
+    inverseSurface = RcmWhite,
+    inverseOnSurface = RcmObsidian,
+    error = RcmCrimson,
+    onError = RcmObsidian,
+    errorContainer = RcmCrimson,
+    onErrorContainer = RcmObsidian,
+    outline = RcmWhite,
+    outlineVariant = RcmWhite,
+    scrim = RcmObsidian,
+    surfaceBright = RcmObsidian,
+    surfaceDim = RcmObsidian,
+    surfaceContainerLowest = RcmObsidian,
+    surfaceContainerLow = RcmObsidian,
+    surfaceContainer = RcmObsidian,
+    surfaceContainerHigh = RcmObsidian,
+    surfaceContainerHighest = RcmObsidian,
+    primaryFixed = RcmCrimson,
+    primaryFixedDim = RcmCrimson,
+    onPrimaryFixed = RcmObsidian,
+    onPrimaryFixedVariant = RcmObsidian,
+    secondaryFixed = RcmNeon,
+    secondaryFixedDim = RcmNeon,
+    onSecondaryFixed = RcmObsidian,
+    onSecondaryFixedVariant = RcmObsidian,
+    tertiaryFixed = RcmNeon,
+    tertiaryFixedDim = RcmNeon,
+    onTertiaryFixed = RcmObsidian,
+    onTertiaryFixedVariant = RcmObsidian,
+)
+
+private val RcmLight = RcmDark.copy(
+    // Ações em texto pequeno usam Obsidian para manter contraste no fundo branco.
+    primary = RcmObsidian,
+    onPrimary = RcmWhite,
+    inversePrimary = RcmNeon,
+    secondary = RcmObsidian,
+    onSecondary = RcmWhite,
+    secondaryContainer = RcmObsidian,
+    onSecondaryContainer = RcmNeon,
+    tertiary = RcmObsidian,
+    onTertiary = RcmWhite,
+    background = RcmWhite,
+    onBackground = RcmObsidian,
+    surface = RcmWhite,
+    onSurface = RcmObsidian,
+    surfaceVariant = RcmWhite,
+    onSurfaceVariant = RcmObsidian,
+    surfaceTint = RcmWhite,
+    inverseSurface = RcmObsidian,
+    inverseOnSurface = RcmWhite,
+    error = RcmObsidian,
+    onError = RcmWhite,
+    outline = RcmObsidian,
+    outlineVariant = RcmObsidian,
+    surfaceBright = RcmWhite,
+    surfaceDim = RcmWhite,
+    surfaceContainerLowest = RcmWhite,
+    surfaceContainerLow = RcmWhite,
+    surfaceContainer = RcmWhite,
+    surfaceContainerHigh = RcmWhite,
+    surfaceContainerHighest = RcmWhite,
+)
+
+private val RcmImpact = RcmDark.copy(background = RcmCrimson, onBackground = RcmObsidian)
+
+internal val LocalAppTheme = staticCompositionLocalOf { AppTheme.RCM_DARK }
+
+@Composable
+internal fun rcmCardBorder() = if (LocalAppTheme.current.usesRcmPalette) {
+    BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+} else {
+    null
+}
+
+@Composable
+internal fun rcmButtonColors() = if (LocalAppTheme.current.usesRcmPalette) {
+    ButtonDefaults.buttonColors(containerColor = RcmCrimson, contentColor = RcmObsidian)
+} else {
+    ButtonDefaults.buttonColors()
+}
+
 @Composable
 fun RcmTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val darkSystem = isSystemInDarkTheme()
     val colors = when (settings.theme) {
+        AppTheme.RCM_DARK -> RcmDark
+        AppTheme.RCM_LIGHT -> RcmLight
+        AppTheme.RCM_BRAND_IMPACT -> RcmImpact
         AppTheme.LIGHT -> Day
         AppTheme.DARK -> Night
         AppTheme.AMOLED -> Amoled
@@ -81,5 +196,7 @@ fun RcmTheme(settings: AppSettings, content: @Composable () -> Unit) {
             else -> Day
         }
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    CompositionLocalProvider(LocalAppTheme provides settings.theme) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }

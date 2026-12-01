@@ -2,6 +2,7 @@ package com.rcm.player.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,6 +85,7 @@ import com.rcm.player.data.VideoRepository
 import com.rcm.player.data.VideoSort
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.settings.AppSettings
+import com.rcm.player.settings.AppTheme
 import kotlinx.coroutines.flow.Flow
 
 private enum class BrowseTab(val title: Int, val icon: LibraryGlyph) {
@@ -179,7 +181,11 @@ internal fun LibraryScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = if (settings.theme == AppTheme.RCM_BRAND_IMPACT) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.background
+            },
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 LibraryHeader(
@@ -343,9 +349,11 @@ private fun LibraryHeader(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    val impact = LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
@@ -367,7 +375,7 @@ private fun LibraryHeader(
         Text(
             text = stringResource(page.title),
             modifier = Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            style = if (impact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
         )
         if (page == LibraryPage.BROWSE) {
             IconButton(onClick = onSearch) {
@@ -771,7 +779,7 @@ private fun EmptyPanel(
                     )
                 }
                 if (action != null) {
-                    Button(onClick = onAction) { Text(stringResource(action)) }
+                    Button(onClick = onAction, colors = rcmButtonColors()) { Text(stringResource(action)) }
                 }
                 if (secondaryAction != null) {
                     TextButton(onClick = onSecondary) { Text(stringResource(secondaryAction)) }

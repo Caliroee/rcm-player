@@ -4,10 +4,12 @@ import com.rcm.player.data.VideoSort
 import com.rcm.player.data.filter.FilterConfig
 import com.rcm.player.performance.PerformanceProfile
 
-enum class AppTheme { SYSTEM, LIGHT, DARK, AMOLED, DYNAMIC }
+enum class AppTheme(val usesRcmPalette: Boolean = false) {
+    RCM_DARK(true), RCM_LIGHT(true), RCM_BRAND_IMPACT(true), SYSTEM, LIGHT, DARK, AMOLED, DYNAMIC,
+}
 
 data class AppSettings(
-    val theme: AppTheme = AppTheme.SYSTEM,
+    val theme: AppTheme = AppTheme.RCM_DARK,
     val grid: Boolean = false,
     val sort: VideoSort = VideoSort.NAME,
     val ascending: Boolean = true,

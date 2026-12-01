@@ -108,6 +108,10 @@
     <string name="library_subtitle_white">Branco</string>
     <string name="library_subtitle_yellow">Amarelo</string>
     <string name="library_theme">Tema</string>
+    <string name="library_theme_rcm_dark">RcM Escuro</string>
+    <string name="library_theme_rcm_light">RcM Claro</string>
+    <string name="library_theme_rcm_impact">RcM Brand Impact</string>
+    <string name="library_about_credit">Criado e desenvolvido por RcM</string>
     <string name="library_theme_amoled">Preto AMOLED</string>
     <string name="library_theme_dark">Escuro</string>
     <string name="library_theme_dynamic">Cor dinâmica</string>

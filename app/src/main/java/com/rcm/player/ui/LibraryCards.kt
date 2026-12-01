@@ -68,6 +68,7 @@ internal fun FolderCard(folder: VideoFolder, showPath: Boolean, onOpen: () -> Un
         modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = rcmCardBorder(),
     ) {
         Row(
             Modifier.padding(12.dp),
@@ -122,6 +123,7 @@ internal fun VideoCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(15.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = rcmCardBorder(),
     ) {
         if (grid) {
             Column {

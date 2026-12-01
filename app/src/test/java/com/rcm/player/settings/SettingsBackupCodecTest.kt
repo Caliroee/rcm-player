@@ -13,6 +13,15 @@ import org.junit.Test
 
 class SettingsBackupCodecTest {
     @Test
+    fun allThemesRoundTrip() {
+        for (theme in AppTheme.entries) {
+            val document = documentFor(AppSettings(theme = theme))
+            assertEquals(theme.name, document.getJSONObject("settings").getString("theme"))
+            assertEquals(theme, decode(document).theme)
+        }
+    }
+
+    @Test
     fun preferencesRoundTrip() {
         val source = AppSettings(
             theme = AppTheme.AMOLED,

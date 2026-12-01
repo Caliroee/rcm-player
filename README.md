@@ -52,6 +52,8 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 
 O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. O roteiro de futuras ampliações está na fase 5. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md)
 
+A versão em desenvolvimento ganhou **RcM Escuro**, **RcM Claro** e **RcM Brand Impact** em **Configurações → Aparência → Tema**. As três opções usam a paleta RcM na biblioteca, nas configurações e nos controles do player. [Histórico de mudanças](CHANGELOG.md#em-desenvolvimento--110-dev)
+
 ## Stack
 
 Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore, WorkManager e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)
@@ -124,4 +126,4 @@ Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e
 - [Scanner e filtros](docs/FILTROS.md)
 - [Plano e resultados de testes](docs/TESTES.md)
 
-**— RCM**
+**✦ Designed & Built by RcM ✦**

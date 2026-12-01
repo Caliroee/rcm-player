@@ -75,7 +75,7 @@ internal fun MonitoredFoldersContent(
     SettingsList {
         item {
             Text(stringResource(R.string.phase3_folder_picker_info))
-            Button(onClick = onPickFolder, modifier = Modifier.padding(top = 12.dp)) {
+            Button(onClick = onPickFolder, modifier = Modifier.padding(top = 12.dp), colors = rcmButtonColors()) {
                 Text(stringResource(R.string.phase3_add_folder))
             }
         }

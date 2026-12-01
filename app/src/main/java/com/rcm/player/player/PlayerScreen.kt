@@ -79,6 +79,8 @@ import androidx.media3.ui.SubtitleView
 import com.rcm.player.R
 import com.rcm.player.RcmApplication
 import com.rcm.player.settings.AppSettings
+import com.rcm.player.ui.LocalAppTheme
+import com.rcm.player.ui.RcmNeon
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 
@@ -258,7 +260,7 @@ internal fun PlayerScreen(
             PlayerError(error, failure, settings.preferSoftwareDecoder, onRetry, onClose, Modifier.align(Alignment.Center))
         } else {
             if ((loading || state.buffering) && !policy.reduceAnimations) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center), color = PlayerAccent)
+                CircularProgressIndicator(Modifier.align(Alignment.Center), color = playerAccent)
             } else if (loading || state.buffering) {
                 Text(stringResource(R.string.phase4_loading_video), Modifier.align(Alignment.Center), color = Color.White)
             }
@@ -539,7 +541,7 @@ private fun Timeline(
                 contentDescription = timelineLabel
                 stateDescription = timelineValue
             },
-            colors = SliderDefaults.colors(thumbColor = PlayerAccent, activeTrackColor = PlayerAccent, inactiveTrackColor = Color.White.copy(alpha = 0.35f)),
+            colors = SliderDefaults.colors(thumbColor = playerAccent, activeTrackColor = playerAccent, inactiveTrackColor = Color.White.copy(alpha = 0.35f)),
         )
     }
     val elapsed: @Composable () -> Unit = {
@@ -608,7 +610,7 @@ private fun PlayerError(@StringRes message: Int, failure: PlaybackException?, pr
             Button(onClick = { onRetry(false) }) { Text(stringResource(R.string.player_try_again)) }
         }
         if (message == R.string.player_codec_error && !preferSoftware) {
-            TextButton(onClick = { onRetry(true) }) { Text(stringResource(R.string.player_try_software), color = PlayerAccent) }
+            TextButton(onClick = { onRetry(true) }) { Text(stringResource(R.string.player_try_software), color = playerAccent) }
         }
         TextButton(onClick = onClose) { Text(stringResource(R.string.player_back), color = Color.White) }
     }
@@ -642,4 +644,5 @@ internal fun clockTime(milliseconds: Long): String {
 
 internal fun localizedNumber(value: Float): String = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(value)
 
-private val PlayerAccent = Color(0xFF9AF0CB)
+private val playerAccent: Color
+    @Composable get() = if (LocalAppTheme.current.usesRcmPalette) RcmNeon else Color(0xFF9AF0CB)
