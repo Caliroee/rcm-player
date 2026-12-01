@@ -2,6 +2,8 @@
 
 **Reprodutor de vídeo local para Android, offline e sem anúncios.**
 
+[**Baixar o APK assinado da v1.0.0**](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
+
 Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
 
 ## Estado do projeto
@@ -83,7 +85,9 @@ O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de
 
 ## Instalar no aparelho
 
-Conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
+No celular, abra o APK baixado em **Downloads** e siga a tela de instalação do Android.
+
+Para instalar pelo computador, conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
 
 ```powershell
 adb devices
