@@ -11,6 +11,7 @@
 - A `1.0.0-rc1` assinada atualizou a 0.3.0 no POCO com o certificado existente. A preferência de grade persistiu, a aba Agradecimentos mostrou os quatro créditos e a amostra H.264 tocou. Build debug e release verdes, com 2 testes de preferências. [Validação da 4.3](TESTES.md#sub-etapa-43) · [Assinatura](ASSINATURA.md)
 - 4.4 com `assembleDebug` e APKs de medição verdes. O Baseline Profile existente foi reaproveitado. No POCO, a partida a frio teve mediana de 338,3 ms e a rolagem de 5 mil vídeos sintéticos registrou 0% de quadros lentos pelo GfxInfo em 8 iterações. Passada em debug feita em Biblioteca, Configurações e reprodução H.264. [Validação da 4.4](TESTES.md#sub-etapa-44)
 - 4.5 com builds debug e release verdes e APK assinado instalado sobre a RC1. Nove amostras passaram no POCO. Android 8 e 14 emulados reproduziram H.264. Rotação, entrada em PiP, desconexão Bluetooth, tela bloqueada, perda de foco e revogação foram confirmadas na matriz. [Validação da 4.5](TESTES.md#sub-etapa-45)
+- As duas pastas com os 15 mil clipes sintéticos de benchmark foram removidas do POCO. O índice do Android ficou sem registros dessas pastas e o carregamento da biblioteca terminou. [Registro da limpeza](TESTES.md#sub-etapa-44)
 
 ## Falta
 

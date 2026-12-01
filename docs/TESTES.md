@@ -208,7 +208,9 @@ No POCO com Android 16, a variante `benchmarkRelease` usou um pacote próprio e 
 | Partida a frio com perfil, 8 iterações | TTID de 311,1 ms a 386,0 ms, mediana de 338,3 ms | Abaixo de 600 ms · atingida |
 | Rolagem de 5 mil vídeos, 8 iterações | 0% de quadros lentos pelo GfxInfo em cada iteração, com mediana de 309 quadros. CPU P95 de 7,1 ms e P99 de prazo em −4,0 ms | Abaixo de 2% · atingida |
 
-A checagem complementar com 10 mil vídeos teve uma execução. A biblioteca exibiu os 10.000 itens antes do teste. Após reiniciar o processo, a preparação do Macrobenchmark atingiu o limite de 60 s de espera pela contagem. A rolagem de 10 mil ficou sem medição. Os clipes sintéticos das duas pastas ocupam cerca de 4,4 GiB em `Movies/_teste_player`.
+A checagem complementar com 10 mil vídeos teve uma execução. A biblioteca exibiu os 10.000 itens antes do teste. Após reiniciar o processo, a preparação do Macrobenchmark atingiu o limite de 60 s de espera pela contagem. A rolagem de 10 mil ficou sem medição.
+
+Após a publicação da v1, as duas pastas sintéticas de benchmark foram removidas do POCO com autorização. O aparelho registrou cerca de 4,5 GiB a mais de espaço livre. O índice de mídia do Android ficou sem registros dessas pastas, e a biblioteca voltou a exibir as pastas sem indicador de carregamento.
 
 O Mi Video registrou 832 ms em uma abertura na fase 1, com outra biblioteca e outro método. O valor foi reaproveitado como referência histórica de partida. Uma comparação direta de rolagem exige a mesma biblioteca e metodologia. [Análise de referência](ANALISE_REFERENCIA.md)
 
