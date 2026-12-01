@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**Versão em desenvolvimento 1.1.0-dev · 5.3 concluída · v1.0.0 publicada**
+**Prévia assinada 1.1.0-dev · 5.3 concluída · v1.0.0 estável**
 
 ## Feito
 
@@ -15,6 +15,7 @@
 - O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#em-desenvolvimento--110-dev)
 - A biblioteca e a tela Sobre usam o logotipo correspondente ao tema. A 5.2 adicionou favoritos persistentes e limpeza de Recentes. O teste no emulador confirmou que o modo privado não grava novas entradas e que os favoritos permanecem após limpar o histórico e reiniciar. [Validação da 5.2](TESTES.md#sub-etapa-52)
 - A 5.3 adicionou seleção múltipla, compartilhamento, renomeação, lixeira e detalhes. Teste de MediaStore com clipes sintéticos na API 34 e detalhes H.264 no POCO. [Validação da 5.3](TESTES.md#sub-etapa-53)
+- A prévia assinada das etapas 5.1 a 5.3 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
 
 ## Falta
 

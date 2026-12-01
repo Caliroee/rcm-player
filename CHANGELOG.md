@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento · 1.1.0-dev
 
+Prévia assinada das etapas 5.1 a 5.3. [Baixar no GitHub](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev) · [Comparar com a v1.0.0](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev)
+
 - **Configurações → Aparência → Tema** ganhou RcM Escuro, RcM Claro e RcM Brand Impact. O RcM Escuro é o padrão quando ainda não há tema escolhido. As preferências salvas e os backups existentes continuam válidos.
 - Os temas conectam as cores oficiais RcM à biblioteca, às configurações e ao player. Brand Impact usa o cabeçalho crimson e superfícies Obsidian para leitura. A seção Sobre inclui o crédito a RcM.
 - O logotipo da biblioteca e da tela Sobre muda com o tema RcM. No RcM Claro, o ícone de filme da tela inicial ganhou fundo branco, contorno Obsidian e traço crimson.

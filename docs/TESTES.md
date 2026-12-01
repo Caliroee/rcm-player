@@ -252,4 +252,6 @@ O fechamento do PiP no POCO ficou inconclusivo nesta passada. O fechamento foi o
 - No MediaStore, Android 11 ou superior usa a lixeira do sistema. Nas versões anteriores, a exclusão tem confirmação explícita. Pastas SAF precisam de acesso de escrita e das capacidades do provedor. A lixeira SAF exige Android 17 ou posterior e suporte do provedor. As rotas legadas de escrita e os provedores SAF ficaram fora desta passada. [MediaStore](https://developer.android.com/training/data-storage/shared/media) · [DocumentsContract](https://developer.android.com/reference/android/provider/DocumentsContract)
 - A passada curta em debug no POCO ficou sem novo relatório de vazamento no log filtrado.
 
+Na publicação da prévia `v1.1.0-dev`, o APK de 3.556.007 bytes passou na verificação de assinatura V2 e V3 com a mesma chave da v1.0.0. No Android 14 emulado, a prévia atualizou a v1.0.0, abriu a biblioteca com a nova aba Favoritos e reproduziu a amostra H.264. [APK e checksum da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
+
 **— RcM**

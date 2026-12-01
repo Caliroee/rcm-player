@@ -2,7 +2,7 @@
 
 **Reprodutor de vídeo local para Android, offline e sem anúncios.**
 
-[**Baixar o APK assinado da v1.0.0**](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
+[**Baixar a prévia assinada v1.1.0-dev**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0-dev/RCM-Player-1.1.0-dev-release.apk) · [Baixar a versão estável v1.0.0](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
 
 Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
 
@@ -48,13 +48,32 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 6. **Fontes e filtros.** Ampliei o catálogo com pastas escolhidas no seletor do Android e acesso avançado opcional. O Room migra o índice e preserva o histórico, o scanner reaproveita metadados dos arquivos conhecidos e a tela **Itens filtrados** mostra os motivos e permite escolher exceções. O WorkManager agenda atualizações locais. [Regras e perfis](docs/FILTROS.md)
 7. **Reprodução fora da tela do player.** Acrescentei a janela flutuante e o áudio em segundo plano. Ambos usam a sessão existente. Quando só o áudio continua tocando, o player desativa a faixa de vídeo e volta a exibi-la na posição atual ao reabrir a tela.
 
-## Desempenho e próximas etapas
+## Evolução das versões
 
-O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. O roteiro de futuras ampliações está na fase 5. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md)
+### O que mudou
 
-A versão em desenvolvimento tem **RcM Escuro**, **RcM Claro** e **RcM Brand Impact** em **Configurações → Aparência → Tema**. O logotipo da biblioteca e da tela Sobre acompanha o tema escolhido. Na biblioteca, o menu de cada vídeo permite adicioná-lo a **Favoritos**, e o menu de **Recentes** permite limpar o histórico e as posições salvas. [Histórico de mudanças](CHANGELOG.md#em-desenvolvimento--110-dev)
+| Versão | Entrega |
+| --- | --- |
+| `0.1.0` | Biblioteca por pastas, busca, Recentes e player com gestos, retomada, faixas e legendas. |
+| `0.2.0` | Pastas adicionais pelo seletor do Android, filtros explicáveis, vídeos ocultos, PiP e áudio em segundo plano. |
+| `0.3.0` | Perfis de desempenho, cache de miniaturas configurável, backup JSON e revisão de acessibilidade e idioma. |
+| `1.0.0` | Primeira versão estável assinada. Inclui Baseline Profile, agradecimentos e validação no POCO e nos Androids 8 e 14 emulados. |
+| `1.1.0-dev` | Três temas RcM com logotipos correspondentes, favoritos persistentes, limpeza de Recentes e gestão de arquivos pela biblioteca. |
 
-Na biblioteca, mantenha um vídeo pressionado ou abra seu menu para selecionar arquivos. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira permitidas pelo Android. O menu de cada vídeo também abre seus detalhes.
+O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar a estável com a prévia](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev)
+
+### O que está em desenvolvimento
+
+A prévia reúne as etapas 5.1 a 5.3. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas.
+
+Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
+
+### O que ainda mudará
+
+- **5.4** Repetição A–B, fila simples e prévia na barra de progresso em aparelhos compatíveis.
+- **5.5** Atraso de legendas e reforço de volume com aviso de distorção.
+- **5.6** Ações para codecs indisponíveis, captura de quadro e testes de controles externos.
+- **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
 
 ## Stack
 
@@ -90,6 +109,8 @@ O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de
 ## Instalar no aparelho
 
 No celular, abra o APK baixado em **Downloads** e siga a tela de instalação do Android.
+
+A prévia pode atualizar a v1.0.0 assinada no mesmo pacote. Voltar à v1.0.0 depois de instalar a prévia pode exigir reinstalação por causa do código de versão mais alto.
 
 Para instalar pelo computador, conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
 
