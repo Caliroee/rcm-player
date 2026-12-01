@@ -61,6 +61,7 @@ class VideoRepository internal constructor(
     private val media = MediaStoreVideoSource(appContext)
     private val documents = DocumentTreeVideoSource(appContext)
     private val files = LocalFileVideoSource(appContext)
+    private val fileActions = VideoFileActions(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val scanner by lazy { CatalogScanner(database, appContext, performance) }
     private val thumbnails by lazy { VideoThumbnailCache(appContext, performance, scope) }
@@ -220,6 +221,11 @@ class VideoRepository internal constructor(
             if (read == 0) return@withContext false
             providerOrNull {
                 appContext.contentResolver.takePersistableUriPermission(uri, read)
+                if (flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
+                    providerOrNull {
+                        appContext.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    }
+                }
                 dao.saveRoot(root)
                 invalidatePolicy()
                 true
@@ -239,9 +245,12 @@ class VideoRepository internal constructor(
                 dao.deleteSource(treeUri)
             }
             providerOrNull {
-                appContext.contentResolver.releasePersistableUriPermission(
-                    Uri.parse(treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
+                val uri = Uri.parse(treeUri)
+                val mode = appContext.contentResolver.persistedUriPermissions.firstOrNull { it.uri == uri }?.let {
+                    (if (it.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                        (if (it.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+                } ?: 0
+                if (mode != 0) appContext.contentResolver.releasePersistableUriPermission(uri, mode)
             }
             invalidatePolicy()
         }
@@ -562,6 +571,66 @@ class VideoRepository internal constructor(
     suspend fun setFavorite(uri: String, favorite: Boolean) {
         val key = dao.record(uri)?.takeIf(::available)?.overrideKey ?: return
         if (favorite) dao.saveFavorite(FavoriteVideo(key)) else dao.removeFavorite(key)
+    }
+
+    internal suspend fun fileTargets(uris: List<String>): List<VideoFileTarget> = withContext(Dispatchers.IO) {
+        uris.distinct().mapNotNull { id ->
+            val record = dao.record(id)?.takeIf(::available)?.takeIf { it.filterReasons.isEmpty() } ?: return@mapNotNull null
+            val uri = Uri.parse(id)
+            val content = if (uri.scheme == "file") {
+                matchingAliases(record).firstOrNull { Uri.parse(it.uri).scheme == "content" } ?: record
+            } else record
+            fileActions.target(content, Uri.parse(content.uri))
+        }.distinctBy { it.uri }
+    }
+
+    internal suspend fun fileDetails(uri: String): VideoFileDetails? =
+        dao.record(uri)?.takeIf(::available)?.let { fileActions.details(it) }
+
+    internal suspend fun shareVideos(uris: List<String>): Intent? = withContext(Dispatchers.IO) {
+        val targets = fileTargets(uris)
+        if (targets.size != uris.size) null else fileActions.share(targets)
+    }
+
+    internal suspend fun renameVideo(uri: String, stem: String, approve: suspend (FileApproval) -> Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            val target = fileTargets(listOf(uri)).singleOrNull()?.takeIf { it.canRename } ?: return@withContext false
+            val original = target.record
+            val name = renamedVideoName(stem, original.name) ?: return@withContext false
+            if (name == original.name) return@withContext true
+            val (newUri, actualName) = fileActions.rename(target, name, approve) ?: return@withContext false
+            database.withTransaction {
+                val newPath = original.canonicalPath?.let { physicalVideoPath(original.volume, original.relativePath, actualName) }
+                val oldKey = original.overrideKey
+                val newKey = newPath?.let { "path:$it" } ?: "uri:$newUri"
+                if (oldKey != newKey) {
+                    if (dao.isFavorite(oldKey)) {
+                        dao.saveFavorite(FavoriteVideo(newKey))
+                        dao.removeFavorite(oldKey)
+                    }
+                    dao.itemOverride(oldKey)?.let {
+                        if (dao.itemOverride(newKey) == null) dao.saveOverride(it.copy(key = newKey))
+                        dao.deleteOverride(oldKey)
+                    }
+                }
+                if (newUri != target.uri) {
+                    val oldPlayback = dao.playback(original.uri)
+                    val newPlayback = dao.playback(newUri.toString())
+                    if (oldPlayback != null && (newPlayback == null || oldPlayback.lastPlayedAt > newPlayback.lastPlayedAt)) {
+                        dao.savePlayback(oldPlayback.copy(uri = newUri.toString()))
+                    }
+                }
+            }
+            refresh()
+            true
+        }
+
+    internal suspend fun removeVideos(ids: List<String>, mode: FileRemoval, approve: suspend (FileApproval) -> Boolean): Int {
+        val targets = fileTargets(ids)
+        if (targets.size != ids.size || targets.any { it.removal != mode }) return 0
+        val count = fileActions.remove(targets, mode, approve)
+        if (count > 0) refresh()
+        return count
     }
 
     suspend fun clearThumbnailCache(): Boolean = thumbnails.clear()

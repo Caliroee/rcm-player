@@ -54,3 +54,5 @@ try {
 Confira que o SHA-256 do certificado corresponde ao release. A cópia do arquivo `.dpapi` serve para o mesmo ambiente Windows. A cópia portátil e sua senha permitem assinar em outro computador.
 
 Guarde o keystore e a senha em locais protegidos e separados do repositório. A perda da chave impede que uma nova compilação atualize os APKs instalados com o certificado original.
+
+**— RcM**

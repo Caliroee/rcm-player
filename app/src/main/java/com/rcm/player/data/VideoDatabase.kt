@@ -226,6 +226,12 @@ internal interface VideoDao {
     @Upsert
     suspend fun saveFavorite(favorite: FavoriteVideo)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM video_favorites WHERE identity = :identity)")
+    suspend fun isFavorite(identity: String): Boolean
+
+    @Query("SELECT * FROM filter_overrides WHERE `key` = :identity")
+    suspend fun itemOverride(identity: String): StoredOverride?
+
     @Query("DELETE FROM video_favorites WHERE identity = :identity")
     suspend fun removeFavorite(identity: String)
 }

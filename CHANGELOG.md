@@ -6,6 +6,7 @@
 - Os temas conectam as cores oficiais RcM à biblioteca, às configurações e ao player. Brand Impact usa o cabeçalho crimson e superfícies Obsidian para leitura. A seção Sobre inclui o crédito a RcM.
 - O logotipo da biblioteca e da tela Sobre muda com o tema RcM. No RcM Claro, o ícone de filme da tela inicial ganhou fundo branco, contorno Obsidian e traço crimson.
 - A aba **Favoritos** guarda os vídeos marcados pelo menu de cada item. **Recentes → Mais opções → Limpar histórico** remove o histórico e zera as posições salvas após confirmação. Favoritos e preferências de faixas ficam disponíveis. [Validação da 5.2](docs/TESTES.md#sub-etapa-52)
+- A biblioteca ganhou seleção múltipla, compartilhamento pelo Android, renomeação individual, lixeira ou exclusão confirmada conforme a fonte e detalhes de arquivo e faixas. [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
 
 ## 1.0.0
 

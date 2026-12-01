@@ -86,3 +86,5 @@ O backup de preferências usa JSON UTF-8 versionado e os seletores de documento 
 | 5. P2 opcionais | Atalhos, proteção biométrica/PIN de ocultos e flavor `full` com extensão de áudio FFmpeg, documentação de build e licença aplicável. |
 
 Após cada fase de implementação, rodar build e testes, instalar no aparelho quando a conexão e as permissões permitirem e registrar os resultados em commits Conventional Commits. Os itens P1 continuam no escopo de evolução. A ordem entre operações de biblioteca, melhorias de controles, detalhes, diagnósticos de codecs e demais itens P1 poderá acompanhar os resultados dos testes P0.
+
+**— RcM**

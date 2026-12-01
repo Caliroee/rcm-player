@@ -77,3 +77,5 @@ O `FilterPipelineTest` cobre as regras puras em 18 testes, incluindo controles n
 | Incremental e cache | Item igual reaproveita metadados, edição de tamanho/data invalida, mudança de versão ou geração exige reconciliação, remoção, acesso parcial e reinserção de volume, cancelamento e repetição de lote |
 
 Executar a mesma lista de casos físicos no POCO com MediaStore, uma árvore SAF e o modo avançado habilitado explicitamente. Verificar os resultados e motivos com miniaturas e dados de teste no diretório autorizado para fixtures.
+
+**— RcM**

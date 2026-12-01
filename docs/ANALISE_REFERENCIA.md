@@ -73,3 +73,5 @@ A compilação adotou Android SDK 37.2, Build-Tools 37.0.0 e target API 37. [Arq
 | Primeiro quadro local | **A CONFIRMAR** | Medir da mesma forma nos dois apps usando um clipe de teste. |
 
 As aberturas foram medidas em estados diferentes da tarefa. As amostras de desempenho são exploratórias. A comparação com o RCM Player seguirá o roteiro em [TESTES.md](TESTES.md), com o mesmo acervo de teste, entradas equivalentes e repetições. [ADB](https://developer.android.com/tools/adb) · [dumpsys](https://developer.android.com/tools/dumpsys)
+
+**— RcM**

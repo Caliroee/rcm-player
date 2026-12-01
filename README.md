@@ -54,6 +54,8 @@ O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com per
 
 A versão em desenvolvimento tem **RcM Escuro**, **RcM Claro** e **RcM Brand Impact** em **Configurações → Aparência → Tema**. O logotipo da biblioteca e da tela Sobre acompanha o tema escolhido. Na biblioteca, o menu de cada vídeo permite adicioná-lo a **Favoritos**, e o menu de **Recentes** permite limpar o histórico e as posições salvas. [Histórico de mudanças](CHANGELOG.md#em-desenvolvimento--110-dev)
 
+Na biblioteca, mantenha um vídeo pressionado ou abra seu menu para selecionar arquivos. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira permitidas pelo Android. O menu de cada vídeo também abre seus detalhes.
+
 ## Stack
 
 Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore, WorkManager e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)

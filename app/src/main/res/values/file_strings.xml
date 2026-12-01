@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_select">Selecionar vídeo</string>
+    <string name="file_selection_close">Cancelar seleção</string>
+    <string name="file_selection_actions">Ações da seleção</string>
+    <plurals name="file_selection_count">
+        <item quantity="one">%d selecionado</item>
+        <item quantity="other">%d selecionados</item>
+    </plurals>
+    <string name="file_share">Compartilhar</string>
+    <string name="file_share_error">Não foi possível compartilhar essa seleção.</string>
+    <string name="file_rename">Renomear</string>
+    <string name="file_new_name">Novo nome</string>
+    <string name="file_rename_done">Vídeo renomeado.</string>
+    <string name="file_trash">Mover para a lixeira</string>
+    <string name="file_delete">Excluir definitivamente</string>
+    <plurals name="file_trash_confirm">
+        <item quantity="one">Mover %d vídeo para a lixeira?</item>
+        <item quantity="other">Mover %d vídeos para a lixeira?</item>
+    </plurals>
+    <plurals name="file_delete_confirm">
+        <item quantity="one">Excluir %d vídeo definitivamente? Esta ação não pode ser desfeita.</item>
+        <item quantity="other">Excluir %d vídeos definitivamente? Esta ação não pode ser desfeita.</item>
+    </plurals>
+    <string name="file_removed_count">%1$d de %2$d arquivos removidos.</string>
+    <string name="file_operation_unfinished">Operação cancelada ou indisponível para estes arquivos.</string>
+    <string name="file_limited_actions">As ações dependem da seleção, das permissões e da fonte de cada vídeo. Para editar uma pasta adicionada antes, selecione-a novamente em Pastas monitoradas.</string>
+    <string name="file_details_path">Caminho: %1$s</string>
+    <string name="file_details_size">Tamanho: %1$s</string>
+    <string name="file_details_tracks">Faixas e codecs</string>
+    <string name="file_details_fps_estimate">%1$s quadros por segundo em média (estimativa)</string>
+    <string name="file_details_track">%1$d. %2$s</string>
+    <string name="file_details_track_language">%1$d. %2$s · %3$s</string>
+    <string name="file_details_unavailable">Informações indisponíveis para este arquivo.</string>
+</resources>

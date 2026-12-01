@@ -140,6 +140,9 @@ internal fun LibraryScreen(
     var folder by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var confirmHistory by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var showFileActions by rememberSaveable { mutableStateOf(false) }
+    var detailUri by rememberSaveable { mutableStateOf<String?>(null) }
     val libraryOpen = page == LibraryPage.BROWSE || page == LibraryPage.SEARCH
     val partialFolders: List<VideoFolder>? = if (
         access == MediaAccess.PARTIAL && partialIndexReady &&
@@ -177,11 +180,24 @@ internal fun LibraryScreen(
     }
 
     fun selectTab(value: BrowseTab) {
+        selected = arrayListOf()
         folder = null
         tab = value
     }
 
-    BackHandler(page != LibraryPage.BROWSE || folder != null) { goBack() }
+    fun selectVideo(uri: String) {
+        selected = ArrayList(if (uri in selected) selected - uri else selected + uri)
+    }
+
+    BackHandler(page != LibraryPage.BROWSE || folder != null || selected.isNotEmpty()) {
+        if (selected.isNotEmpty()) selected = arrayListOf() else goBack()
+    }
+
+    LibraryFileManagement(model, selected, showFileActions, detailUri,
+        onDismissActions = { showFileActions = false },
+        onDetails = { detailUri = it },
+        onClearSelection = { selected = arrayListOf() },
+    )
 
     if (confirmHistory) {
         val context = LocalContext.current
@@ -211,7 +227,9 @@ internal fun LibraryScreen(
             },
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                LibraryHeader(
+                if (selected.isNotEmpty()) {
+                    SelectionBar(selected.size, onClose = { selected = arrayListOf() }, onActions = { showFileActions = true })
+                } else LibraryHeader(
                     page = page,
                     onBack = ::goBack,
                     onSearch = {
@@ -327,6 +345,9 @@ internal fun LibraryScreen(
                                             onPickVideo = onPickVideo,
                                             onOverride = model::setOverride,
                                             onFavorite = model::setFavorite,
+                                            selected = selected,
+                                            onSelect = ::selectVideo,
+                                            onDetails = { detailUri = it },
                                         )
                                     }
                                 }
@@ -713,6 +734,9 @@ private fun VideoCollection(
     onPickVideo: () -> Unit,
     onOverride: (String, ItemOverride) -> Unit,
     onFavorite: (String, Boolean) -> Unit,
+    selected: List<String>,
+    onSelect: (String) -> Unit,
+    onDetails: (String) -> Unit,
 ) {
     val items = pages.collectAsLazyPagingItems()
     val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
@@ -770,7 +794,9 @@ private fun VideoCollection(
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
                 items[index]?.let { item ->
-                    VideoCard(item, repository, grid = true, onOverride = onOverride, onFavorite = onFavorite) { onPlay(item) }
+                    VideoCard(item, repository, true, onOverride, onFavorite,
+                        selected = item.uri in selected, selecting = selected.isNotEmpty(),
+                        onSelect = { onSelect(item.uri) }, onDetails = { onDetails(item.uri) }) { onPlay(item) }
                 }
             }
         }
@@ -782,7 +808,9 @@ private fun VideoCollection(
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
                 items[index]?.let { item ->
-                    VideoCard(item, repository, grid = false, onOverride = onOverride, onFavorite = onFavorite) { onPlay(item) }
+                    VideoCard(item, repository, false, onOverride, onFavorite,
+                        selected = item.uri in selected, selecting = selected.isNotEmpty(),
+                        onSelect = { onSelect(item.uri) }, onDetails = { onDetails(item.uri) }) { onPlay(item) }
                 }
             }
         }

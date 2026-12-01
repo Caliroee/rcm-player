@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_select">Select video</string>
+    <string name="file_selection_close">Cancel selection</string>
+    <string name="file_selection_actions">Selection actions</string>
+    <plurals name="file_selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="file_share">Share</string>
+    <string name="file_share_error">Unable to share this selection.</string>
+    <string name="file_rename">Rename</string>
+    <string name="file_new_name">New name</string>
+    <string name="file_rename_done">Video renamed.</string>
+    <string name="file_trash">Move to trash</string>
+    <string name="file_delete">Delete permanently</string>
+    <plurals name="file_trash_confirm">
+        <item quantity="one">Move %d video to the trash?</item>
+        <item quantity="other">Move %d videos to the trash?</item>
+    </plurals>
+    <plurals name="file_delete_confirm">
+        <item quantity="one">Permanently delete %d video? This cannot be undone.</item>
+        <item quantity="other">Permanently delete %d videos? This cannot be undone.</item>
+    </plurals>
+    <string name="file_removed_count">Removed %1$d of %2$d files.</string>
+    <string name="file_operation_unfinished">The operation was canceled or is unavailable for these files.</string>
+    <string name="file_limited_actions">Actions depend on the selection, permissions and source. To edit a previously added folder, select it again in Monitored folders.</string>
+    <string name="file_details_path">Path: %1$s</string>
+    <string name="file_details_size">Size: %1$s</string>
+    <string name="file_details_tracks">Tracks and codecs</string>
+    <string name="file_details_fps_estimate">%1$s frames per second on average (estimated)</string>
+    <string name="file_details_track">%1$d. %2$s</string>
+    <string name="file_details_track_language">%1$d. %2$s · %3$s</string>
+    <string name="file_details_unavailable">Information unavailable for this file.</string>
+</resources>

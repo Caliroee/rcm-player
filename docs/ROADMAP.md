@@ -79,7 +79,7 @@ A fase começou pela aparência na versão de desenvolvimento `1.1.0-dev`. As pr
 | --- | --- | --- |
 | 5.1 | Identidade RcM | Concluída na versão de teste. RcM Escuro, RcM Claro e RcM Brand Impact em Aparência, preferência persistente e crédito em Sobre. |
 | 5.2 · P1 | Favoritos e histórico | Concluída na versão de teste. Favoritos persistentes, limpeza de Recentes, modo privado verificado e artes RcM por tema. [Validação](TESTES.md#sub-etapa-52) |
-| 5.3 · P1 | Gestão de arquivos | Seleção múltipla, compartilhamento, renomeação e lixeira com as confirmações do Android. Detalhes de arquivo e faixas. |
+| 5.3 · P1 | Gestão de arquivos | Concluída na versão de teste. Seleção múltipla, compartilhamento, renomeação, lixeira ou exclusão conforme a fonte e detalhes de arquivo e faixas. [Validação](TESTES.md#sub-etapa-53) |
 | 5.4 · P1 | Controles do player | Repetição A–B, fila simples e prévia na barra em aparelhos compatíveis. |
 | 5.5 · P1 | Áudio e legendas | Atraso de legenda e reforço de volume com aviso de distorção. |
 | 5.6 · P1 | Compatibilidade | Ações para codecs indisponíveis, captura de quadro e testes com teclas de mídia, teclado, controle remoto e Bluetooth. |

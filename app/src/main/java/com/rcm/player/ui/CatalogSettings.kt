@@ -378,6 +378,8 @@ internal fun FilterItemMenu(
     name: String,
     favorite: Boolean = false,
     onFavorite: ((Boolean) -> Unit)? = null,
+    onSelect: (() -> Unit)? = null,
+    onDetails: (() -> Unit)? = null,
     onChange: (ItemOverride) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -387,6 +389,18 @@ internal fun FilterItemMenu(
             Glyph(LibraryGlyph.MORE, stringResource(label, name))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onSelect != null) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.file_select)) }, onClick = {
+                    expanded = false
+                    onSelect()
+                })
+            }
+            if (onDetails != null) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.player_details)) }, onClick = {
+                    expanded = false
+                    onDetails()
+                })
+            }
             if (onFavorite != null) {
                 DropdownMenuItem(
                     text = {

@@ -4,6 +4,8 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -117,21 +120,37 @@ internal fun VideoCard(
     grid: Boolean,
     onOverride: (String, ItemOverride) -> Unit,
     onFavorite: (String, Boolean) -> Unit,
+    selected: Boolean,
+    selecting: Boolean,
+    onSelect: () -> Unit,
+    onDetails: () -> Unit,
     onPlay: () -> Unit,
 ) {
     Surface(
-        onClick = onPlay,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().combinedClickable(
+            onClick = if (selecting) onSelect else onPlay,
+            onLongClick = onSelect,
+            onLongClickLabel = stringResource(R.string.file_select),
+        ).semantics { if (selecting) this.selected = selected },
         shape = RoundedCornerShape(15.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = rcmCardBorder(),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else rcmCardBorder(),
     ) {
+        val actions: @Composable () -> Unit = {
+            if (selecting) {
+                androidx.compose.material3.Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+            } else {
+                FilterItemMenu(item.name, item.isFavorite, { onFavorite(item.uri, it) }, onSelect, onDetails) {
+                    onOverride(item.uri, it)
+                }
+            }
+        }
         if (grid) {
             Column {
                 VideoThumbnail(item, repository, Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     VideoLabels(item, Modifier.weight(1f).padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
-                    FilterItemMenu(item.name, item.isFavorite, { onFavorite(item.uri, it) }) { onOverride(item.uri, it) }
+                    actions()
                 }
             }
         } else {
@@ -142,7 +161,7 @@ internal fun VideoCard(
             ) {
                 VideoThumbnail(item, repository, Modifier.width(116.dp).clip(RoundedCornerShape(9.dp)))
                 VideoLabels(item, Modifier.weight(1f).padding(end = 4.dp))
-                FilterItemMenu(item.name, item.isFavorite, { onFavorite(item.uri, it) }) { onOverride(item.uri, it) }
+                actions()
             }
         }
     }

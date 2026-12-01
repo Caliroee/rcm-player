@@ -1,10 +1,10 @@
 # Progresso entre sessões
 
-**Versão em desenvolvimento 1.1.0-dev · 5.2 concluída · v1.0.0 publicada**
+**Versão em desenvolvimento 1.1.0-dev · 5.3 concluída · v1.0.0 publicada**
 
 ## Feito
 
-- Perfis Auto, Econômico, Equilibrado e Alto, ajuste e limpeza do cache, paralelismo, buffers adaptáveis e grupos Desempenho e Privacidade. Implementação em `7444e47`.
+- Perfis Auto, Econômico, Equilibrado e Alto, ajuste e limpeza do cache, paralelismo, buffers adaptáveis e grupos Desempenho e Privacidade. Implementação na `v0.3.0`.
 - Build de referência com `assembleDebug` e 37 testes unitários, incluindo 4 testes da política de perfis. Smoke já registrado no POCO com Econômico e retorno para Auto. [Evidências](TESTES.md)
 - Backup JSON já exportado e restaurado no POCO. Casos de ida e volta, versão incompatível e arquivo inválido cobertos por `SettingsBackupCodecTest`.
 - 4.2 com `assembleDebug` verde e 7 testes de backup aprovados. Uma passada no POCO confirmou Biblioteca, Player e a seleção dos quatro temas. O tema inicial Escuro foi restaurado. As chaves dos recursos pt-BR/en coincidem. [Validação da 4.2](TESTES.md#sub-etapa-42)
@@ -14,6 +14,7 @@
 - As duas pastas com os 15 mil clipes sintéticos de benchmark foram removidas do POCO. O índice do Android ficou sem registros dessas pastas e o carregamento da biblioteca terminou. [Registro da limpeza](TESTES.md#sub-etapa-44)
 - O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#em-desenvolvimento--110-dev)
 - A biblioteca e a tela Sobre usam o logotipo correspondente ao tema. A 5.2 adicionou favoritos persistentes e limpeza de Recentes. O teste no emulador confirmou que o modo privado não grava novas entradas e que os favoritos permanecem após limpar o histórico e reiniciar. [Validação da 5.2](TESTES.md#sub-etapa-52)
+- A 5.3 adicionou seleção múltipla, compartilhamento, renomeação, lixeira e detalhes. Teste de MediaStore com clipes sintéticos na API 34 e detalhes H.264 no POCO. [Validação da 5.3](TESTES.md#sub-etapa-53)
 
 ## Falta
 
@@ -27,10 +28,11 @@
 - O fechamento do PiP no POCO ficou inconclusivo nesta passada. Há verificação anterior de fechamento no Android 17 emulado. A checagem complementar de PiP nas APIs 26–30 e de áudio prolongado sob restrições de bateria continua registrada no roadmap.
 - O vermelho do Brand Impact foi conferido pelo token `#FA124E` no código. A comparação numérica pela captura com perfil ICC do POCO ficou inconclusiva.
 - Na 5.2, o LeakCanary registrou no POCO zero vazamentos classificados como código do app e uma retenção de 1.029 bytes ligada ao Android do fabricante. [Diagnóstico](TESTES.md#sub-etapa-52)
+- Em gestão de arquivos, as rotas de escrita do Android 8–10 e de provedores SAF ficaram fora da passada física. A edição depende das permissões concedidas pelo Android e das capacidades do provedor.
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **5.3**. Inventariar o suporte a MediaStore e SAF para seleção múltipla, compartilhamento, renomeação, lixeira e detalhes de arquivo. Usar somente arquivos sintéticos nos testes de alterações em disco.
+Após receber **continue**, iniciar apenas a **5.4**. Conferir os pontos de entrada de repetição A–B, fila e prévia de busca no player. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
 
 ## Ideias futuras
 

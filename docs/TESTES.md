@@ -245,4 +245,11 @@ O fechamento do PiP no POCO ficou inconclusivo nesta passada. O fechamento foi o
 - No Android 14 emulado, um H.264 sintético apareceu em Recentes após tocar. Foi marcado como favorito e continuou em Favoritos após a limpeza confirmada de Recentes. Em modo privado, uma nova reprodução deixou Recentes vazio. O favorito persistiu após reiniciar o app e saiu da aba quando foi removido.
 - O LeakCanary da edição debug no POCO registrou 0 vazamentos classificados como código do app e 1 retenção conhecida de biblioteca. O campo estático `android.content.res.ResourcesImpl.mAppContext` reteve um `SystemJobService` já destruído, com 1.029 bytes retidos. O diagnóstico vale para a análise observada. [Referência do LeakCanary](https://chromium.googlesource.com/external/github.com/square/leakcanary/%2B/d4f89097f44b9e6fe2d3a0ad83b6ead9f8690db3%5E1..d4f89097f44b9e6fe2d3a0ad83b6ead9f8690db3/)
 
+## Sub-etapa 5.3
+
+- `assembleDebug` e os três testes de validação de nome passaram. Na edição de teste do POCO, os detalhes do H.264 mostraram caminho, tamanho, duração, resolução, bitrate e as faixas AVC e AAC. A taxa de quadros depende dos metadados disponíveis e ficou ausente nessa amostra.
+- Na API 34 emulada, a aprovação de escrita do MediaStore permitiu renomear uma amostra no armazenamento. A seleção de duas amostras abriu o compartilhamento do Android. A lixeira recebeu as duas após a confirmação do sistema.
+- No MediaStore, Android 11 ou superior usa a lixeira do sistema. Nas versões anteriores, a exclusão tem confirmação explícita. Pastas SAF precisam de acesso de escrita e das capacidades do provedor. A lixeira SAF exige Android 17 ou posterior e suporte do provedor. As rotas legadas de escrita e os provedores SAF ficaram fora desta passada. [MediaStore](https://developer.android.com/training/data-storage/shared/media) · [DocumentsContract](https://developer.android.com/reference/android/provider/DocumentsContract)
+- A passada curta em debug no POCO ficou sem novo relatório de vazamento no log filtrado.
+
 **— RcM**

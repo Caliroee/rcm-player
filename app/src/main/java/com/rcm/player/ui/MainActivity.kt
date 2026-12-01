@@ -27,6 +27,7 @@ import androidx.annotation.StringRes
 import com.rcm.player.R
 import com.rcm.player.RcmApplication
 import com.rcm.player.data.MediaAccess
+import com.rcm.player.data.FileRemoval
 import com.rcm.player.data.VideoFolder
 import com.rcm.player.data.VideoRepository
 import com.rcm.player.data.diagnostics.LocalPlaybackDiagnostics
@@ -51,6 +52,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -187,7 +190,8 @@ class MainActivity : ComponentActivity() {
     private fun pickFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         try {
             folderPicker.launch(intent)
         } catch (_: ActivityNotFoundException) {
@@ -230,6 +234,11 @@ internal class LibraryViewModel(
     val cacheStatus = cacheOperation.asStateFlow()
     val diagnosticStatus = diagnosticOperation.asStateFlow()
     val scanState = repository.scanState
+    private val managingFiles = MutableStateFlow(false)
+    val fileBusy = managingFiles.asStateFlow()
+    val fileApprovals = FileApprovals()
+    private val fileMessages = Channel<FileFeedback>(Channel.BUFFERED)
+    val fileFeedback = fileMessages.receiveAsFlow()
     val monitoredFolders = repository.monitoredFolders
     val filteredVideos = repository.filteredVideos().cachedIn(viewModelScope)
     val settings = preferences.settings.stateIn(
@@ -327,6 +336,31 @@ internal class LibraryViewModel(
 
     fun setFavorite(uri: String, favorite: Boolean) {
         viewModelScope.launch { repository.setFavorite(uri, favorite) }
+    }
+
+    fun renameVideo(uri: String, name: String) = runFileAction {
+        val changed = repository.renameVideo(uri, name, fileApprovals::ask)
+        FileFeedback(if (changed) R.string.file_rename_done else R.string.file_operation_unfinished)
+    }
+
+    fun removeVideos(uris: List<String>, mode: FileRemoval) = runFileAction {
+        val changed = repository.removeVideos(uris, mode, fileApprovals::ask)
+        if (changed == 0) FileFeedback(R.string.file_operation_unfinished)
+        else FileFeedback(R.string.file_removed_count, changed, uris.size)
+    }
+
+    private fun runFileAction(action: suspend () -> FileFeedback) {
+        if (managingFiles.value) return
+        managingFiles.value = true
+        viewModelScope.launch {
+            try {
+                fileMessages.send(action())
+            } catch (_: android.database.sqlite.SQLiteException) {
+                fileMessages.send(FileFeedback(R.string.file_operation_unfinished))
+            } catch (_: SecurityException) {
+                fileMessages.send(FileFeedback(R.string.file_operation_unfinished))
+            } finally { managingFiles.value = false }
+        }
     }
 
     fun clearPlaybackHistory(onResult: (Int) -> Unit) {

@@ -66,3 +66,5 @@ Em emulador, a execução de fumaça pode precisar de `-Pandroid.testInstrumenta
 Use os JSONs e traces do Gradle em `benchmark/build/outputs/connected_android_test_additional_output`. Compare conjuntos iguais de vídeos e registre a origem usada. Os resultados de rolagem representam a paginação, a composição e as miniaturas da pasta sintética. Os vídeos duplicam um clipe conhecido para fixar codec e metadados durante a medição.
 
 [Guia de Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) · [Métricas do Macrobenchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-metrics)
+
+**— RcM**
