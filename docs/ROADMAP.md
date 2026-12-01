@@ -2,14 +2,14 @@
 
 O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para usar a própria biblioteca no celular, sem anúncios, recomendações ou dependência de conexão. A v1 tem foco em reprodução offline e instalação por APK.
 
-**Prévia 0.3.0 · 89% do escopo estimado da v1.** A 4.2 encerrou com pendência de validação de acessibilidade no POCO. Os recursos opcionais ficam fora do cálculo. [Progresso entre sessões](PROGRESSO.md)
+**Candidata assinada 1.0.0-rc1 · 93% do escopo estimado da v1.** A 4.3 está concluída. Os recursos opcionais ficam fora do cálculo. [Progresso entre sessões](PROGRESSO.md)
 
 | Fase | Peso na v1 | Estado | Entrega |
 | --- | ---: | --- | --- |
 | 0 e 1 · Ambiente e análise | 10% | Concluídas | Ambiente Android, observação do Mi Video, medidas exploratórias e arquitetura independente. |
 | 2 · Versão 0.1.0 | 40% | Concluída | Biblioteca MediaStore, player e abertura por outros apps. |
 | 3 · Versão 0.2.0 | 30% | Implementada | SAF, fontes adicionais, filtros, ocultos, PiP e áudio em segundo plano. |
-| 4 · Preparação da v1 | 20% | 4.2 encerrada · próxima 4.3 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
+| 4 · Preparação da v1 | 20% | 4.3 concluída · próxima 4.4 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
 | 5 · Ampliações | — | Em avaliação | Melhorias de biblioteca e player, atalhos, proteção de ocultos e variante opcional com codecs extras. |
 
 [Histórico por versão e código novo](../CHANGELOG.md) · [Arquitetura](ARQUITETURA.md) · [Relatório de testes](TESTES.md)
@@ -30,7 +30,7 @@ A 0.3.0 reúne os perfis de desempenho, o backup JSON, o diagnóstico local, a r
 | --- | ---: | --- |
 | 4.1 · Desempenho e preferências | 85% | Concluída na 0.3.0. |
 | 4.2 · Backup, acessibilidade e idioma | 89% | Encerrada. Backup, temas e rótulos verificados. TalkBack com fonte a 200% nas três telas do POCO segue pendente. |
-| 4.3 · Release assinado | 93% | Assinatura e atualização verificadas na 0.3.0. Falta revisar e instalar a `v1.0.0-rc1`. |
+| 4.3 · Release assinado | 93% | Concluída. `v1.0.0-rc1` instalada sobre a 0.3.0 no POCO, com preferência preservada, reprodução e aba Agradecimentos conferidas. |
 | 4.4 · Medição essencial | 97% | Perfil de abertura disponível. Falta rolagem de 5 mil no POCO e uma passada em debug com LeakCanary/StrictMode. |
 | 4.5 · Compatibilidade e aceite | 100% | Completar a matriz enxuta e marcar `v1.0.0`. |
 

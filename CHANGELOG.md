@@ -1,5 +1,12 @@
 # Histórico de versões do RCM Player
 
+## 1.0.0-rc1
+
+**Candidata assinada · Sub-etapa 4.3 concluída · 93% da v1**
+
+- **Sobre → Agradecimentos** recebeu uma aba em português e inglês com os créditos a Wilson, Lorraine, Gabriel e Renato, incluindo o incentivo à criação do app e a autoria do logo.
+- O APK com R8 foi assinado com o certificado existente e instalado sobre a 0.3.0 no POCO. A preferência de grade foi preservada, e a amostra H.264 tocou após a atualização. [Validação da 4.3](docs/TESTES.md#sub-etapa-43)
+
 ## 0.3.0
 
 **Prévia 0.3.0 · Sub-etapa 4.2 encerrada · 89% da v1**

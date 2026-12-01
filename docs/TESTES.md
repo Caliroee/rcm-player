@@ -190,3 +190,11 @@ As capturas brutas, amostras sintéticas, traces e logs de dispositivo ficam no 
 - Uma passada na 0.3.0 instalada confirmou Biblioteca em pt-BR, seleção de Claro, Escuro, Preto AMOLED e Cor dinâmica, e restauração do tema Escuro. O player reproduziu H.264 e expôs os rótulos da posição, reprodução, opções e saltos.
 - Os recursos de texto e plurais de pt-BR e inglês têm as mesmas chaves. A verificação visual anterior em inglês com fonte a 200% foi feita no tablet emulado.
 - A passada desta sessão usou fonte a 90% e TalkBack desligado. O uso conjunto de TalkBack e fonte a 200% nas três telas do POCO permanece como pendência de validação. [Progresso](PROGRESSO.md)
+
+## Sub-etapa 4.3
+
+- Builds `assembleDebug` e `assembleRelease` verdes. Os 2 testes de `AppSettingsTest` passaram.
+- O APK `1.0.0-rc1` com R8 e redução de recursos teve assinatura V2 e V3 verificada. O manifesto release mantém o backup automático desativado e os APKs foram verificados sem `INTERNET` e `ACCESS_NETWORK_STATE`. As atividades de entrada são exportadas, e o serviço de agendamento do WorkManager exige `BIND_JOB_SERVICE`.
+- No mesmo smoke no POCO, o Android aceitou a atualização sobre a 0.3.0. A escolha de grade persistiu após abrir novamente o app e foi restaurada para lista, o estado anterior ao teste.
+- Em **Sobre**, a aba **Agradecimentos** exibiu os quatro créditos e o acesso a **Licenças** ficou disponível. A amostra H.264 foi reproduzida na candidata.
+- O APK assinado tem 3.453.495 bytes. SHA-256 `c62a68cf0f62e7983825ae0ae4d618449208ff54b190c2548adc01dc2164203f`. [Assinatura e guarda da chave](ASSINATURA.md)

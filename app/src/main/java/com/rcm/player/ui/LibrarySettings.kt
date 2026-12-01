@@ -28,9 +28,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -553,7 +555,29 @@ private fun DefaultPlayerHelp() {
 
 @Composable
 private fun AboutContent(onLicenses: () -> Unit) {
+    var showAcknowledgments by rememberSaveable { mutableStateOf(false) }
     SettingsList {
+        item {
+            PrimaryTabRow(selectedTabIndex = if (showAcknowledgments) 1 else 0) {
+                Tab(
+                    selected = !showAcknowledgments,
+                    onClick = { showAcknowledgments = false },
+                    text = { Text(stringResource(R.string.library_about)) },
+                )
+                Tab(
+                    selected = showAcknowledgments,
+                    onClick = { showAcknowledgments = true },
+                    text = { Text(stringResource(R.string.library_acknowledgments)) },
+                )
+            }
+        }
+        if (showAcknowledgments) {
+            item { Acknowledgment(R.string.acknowledgment_wilson_name, R.string.acknowledgment_wilson) }
+            item { Acknowledgment(R.string.acknowledgment_lorraine_name, R.string.acknowledgment_lorraine) }
+            item { Acknowledgment(R.string.acknowledgment_gabriel_name, R.string.acknowledgment_gabriel) }
+            item { Acknowledgment(R.string.acknowledgment_renato_name, R.string.acknowledgment_renato) }
+            return@SettingsList
+        }
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -576,6 +600,18 @@ private fun AboutContent(onLicenses: () -> Unit) {
         item {
             TextButton(onClick = onLicenses) { Text(stringResource(R.string.library_licenses)) }
         }
+    }
+}
+
+@Composable
+private fun Acknowledgment(name: Int, message: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(name),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

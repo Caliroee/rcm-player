@@ -2,6 +2,11 @@
 <resources>
     <string name="library_about">About</string>
     <string name="library_about_body">A player for videos on your device. RCM Player works offline and keeps preferences and playback positions on your device.</string>
+    <string name="library_acknowledgments">Acknowledgments</string>
+    <string name="acknowledgment_wilson">To my father, with love and gratitude.</string>
+    <string name="acknowledgment_lorraine">To my mother, with all my love and gratitude.</string>
+    <string name="acknowledgment_gabriel">To my brother, for sparking my curiosity and inspiring me to build this app.</string>
+    <string name="acknowledgment_renato">To my friend, for designing the RCM Player logo, which became the basis for the app’s visual identity and theme colors.</string>
     <string name="library_access_body">Allow RCM Player to find local videos and organize your library by folder. You can also open one file at a time.</string>
     <string name="library_access_full">Access to all videos</string>
     <string name="library_access_none">Access not granted</string>

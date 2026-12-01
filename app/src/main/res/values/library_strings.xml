@@ -2,6 +2,15 @@
 <resources>
     <string name="library_about">Sobre</string>
     <string name="library_about_body">Reprodutor para vídeos no seu dispositivo. O RCM Player funciona offline e mantém as preferências e a posição dos vídeos no aparelho.</string>
+    <string name="library_acknowledgments">Agradecimentos</string>
+    <string name="acknowledgment_wilson_name" translatable="false">Wilson</string>
+    <string name="acknowledgment_wilson">Ao meu pai, com carinho e gratidão.</string>
+    <string name="acknowledgment_lorraine_name" translatable="false">Lorraine</string>
+    <string name="acknowledgment_lorraine">À minha mãe, com todo o meu carinho e gratidão.</string>
+    <string name="acknowledgment_gabriel_name" translatable="false">Gabriel</string>
+    <string name="acknowledgment_gabriel">Ao meu irmão, por me deixar com uma pulga atrás da orelha e despertar em mim a vontade de criar este app.</string>
+    <string name="acknowledgment_renato_name" translatable="false">Renato</string>
+    <string name="acknowledgment_renato">Ao meu amigo, por criar o logo do RCM Player, que serviu de base para a identidade visual do app e para as cores do tema.</string>
     <string name="library_access_body">Permita que o RCM Player encontre os vídeos locais e organize a biblioteca por pastas. Você também pode abrir um arquivo por vez.</string>
     <string name="library_access_full">Acesso a todos os vídeos</string>
     <string name="library_access_none">Acesso não concedido</string>
