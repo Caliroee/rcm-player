@@ -586,7 +586,7 @@ private fun AboutContent(onLicenses: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.rcm_original),
+                    painter = painterResource(rcmLogoResource()),
                     contentDescription = null,
                     modifier = Modifier.size(84.dp),
                 )

@@ -53,6 +53,7 @@ data class VideoItem(
     val discoveredAt: Long,
     val hidden: Boolean = false,
     val filterReasons: String = "",
+    val isFavorite: Boolean = false,
 )
 
 @Entity(tableName = "video_playback")

@@ -46,6 +46,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
     private var activeId: String? = null
+    private var activeHistoryRevision = 0L
     private var activeChoices = VideoChoices()
     private var hasPlayedItem = false
     private var lastDuration = 0L
@@ -133,6 +134,8 @@ class PlaybackService : MediaSessionService() {
             val id = mediaItem?.mediaId
             if (id == activeId) return
             activeId = id
+            // Só uma nova reprodução pode voltar a preencher o histórico após a limpeza.
+            activeHistoryRevision = app.videoRepository.playbackHistoryRevision
             activeChoices = VideoChoices()
             hasPlayedItem = id != null && player.isPlaying
             choicesReady = false
@@ -320,8 +323,10 @@ class PlaybackService : MediaSessionService() {
     private fun saveProgress(id: String?, position: Long, duration: Long, choices: VideoChoices) {
         if (!choicesReady || !preferencesReady || preferences.privateMode || id == null) return
         val repository = app.videoRepository
+        val revision = activeHistoryRevision
+        if (revision != repository.playbackHistoryRevision) return
         writes.launch {
-            repository.savePlayback(id, position, duration, choices.audio, choices.text, choices.aspect)
+            repository.savePlayback(id, position, duration, revision, choices.audio, choices.text, choices.aspect)
         }
     }
 

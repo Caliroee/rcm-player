@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**Versão em desenvolvimento 1.1.0-dev · 5.1 concluída · v1.0.0 publicada**
+**Versão em desenvolvimento 1.1.0-dev · 5.2 concluída · v1.0.0 publicada**
 
 ## Feito
 
@@ -13,6 +13,7 @@
 - 4.5 com builds debug e release verdes e APK assinado instalado sobre a RC1. Nove amostras passaram no POCO. Android 8 e 14 emulados reproduziram H.264. Rotação, entrada em PiP, desconexão Bluetooth, tela bloqueada, perda de foco e revogação foram confirmadas na matriz. [Validação da 4.5](TESTES.md#sub-etapa-45)
 - As duas pastas com os 15 mil clipes sintéticos de benchmark foram removidas do POCO. O índice do Android ficou sem registros dessas pastas e o carregamento da biblioteca terminou. [Registro da limpeza](TESTES.md#sub-etapa-44)
 - O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#em-desenvolvimento--110-dev)
+- A biblioteca e a tela Sobre usam o logotipo correspondente ao tema. A 5.2 adicionou favoritos persistentes e limpeza de Recentes. O teste no emulador confirmou que o modo privado não grava novas entradas e que os favoritos permanecem após limpar o histórico e reiniciar. [Validação da 5.2](TESTES.md#sub-etapa-52)
 
 ## Falta
 
@@ -25,11 +26,14 @@
 - A única checagem de 10 mil terminou na preparação. A biblioteca exibiu 10.000 itens antes do teste e a espera pela contagem após reiniciar o app atingiu o limite de 60 s. [Medições](TESTES.md#sub-etapa-44)
 - O fechamento do PiP no POCO ficou inconclusivo nesta passada. Há verificação anterior de fechamento no Android 17 emulado. A checagem complementar de PiP nas APIs 26–30 e de áudio prolongado sob restrições de bateria continua registrada no roadmap.
 - O vermelho do Brand Impact foi conferido pelo token `#FA124E` no código. A comparação numérica pela captura com perfil ICC do POCO ficou inconclusiva.
+- Na 5.2, o LeakCanary registrou no POCO zero vazamentos classificados como código do app e uma retenção de 1.029 bytes ligada ao Android do fabricante. [Diagnóstico](TESTES.md#sub-etapa-52)
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **5.2**. Verificar a persistência de favoritos e histórico na biblioteca. Implementar a lista de favoritos e a limpeza de histórico, com uma checagem de que o modo privado preserva essa escolha.
+Após receber **continue**, iniciar apenas a **5.3**. Inventariar o suporte a MediaStore e SAF para seleção múltipla, compartilhamento, renomeação, lixeira e detalhes de arquivo. Usar somente arquivos sintéticos nos testes de alterações em disco.
 
 ## Ideias futuras
 
 As ampliações P1/P2 estão no roadmap da fase 5.
+
+**— RcM**

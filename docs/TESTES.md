@@ -237,3 +237,12 @@ Em 1 de dezembro de 2026, `assembleDebug` e `assembleRelease` passaram. O APK `1
 | AVI · MPEG-4 Parte 2 | Apresentou quadros com o decodificador Android. O resultado cobre a combinação testada de contêiner e codec. |
 
 O fechamento do PiP no POCO ficou inconclusivo nesta passada. O fechamento foi observado anteriormente no Android 17 emulado. TalkBack com fonte a 200% no POCO, PiP nas APIs 26–30 e áudio prolongado sob restrições de bateria seguem no checklist complementar. Os clipes e registros brutos permanecem no ambiente de teste. [Próximas etapas](ROADMAP.md)
+
+## Sub-etapa 5.2
+
+- `assembleDebug` e os quatro testes focados de busca e preferências passaram. A versão de teste atualizou a instalação no POCO com migração do banco Room da versão 2 para a 3.
+- Os três arquivos de identidade no projeto coincidem byte a byte com os PNGs fornecidos. Os três cabeçalhos mostraram artes distintas ao trocar de tema no POCO. O RcM Claro mostrou a arte de fundo branco.
+- No Android 14 emulado, um H.264 sintético apareceu em Recentes após tocar. Foi marcado como favorito e continuou em Favoritos após a limpeza confirmada de Recentes. Em modo privado, uma nova reprodução deixou Recentes vazio. O favorito persistiu após reiniciar o app e saiu da aba quando foi removido.
+- O LeakCanary da edição debug no POCO registrou 0 vazamentos classificados como código do app e 1 retenção conhecida de biblioteca. O campo estático `android.content.res.ResourcesImpl.mAppContext` reteve um `SystemJobService` já destruído, com 1.029 bytes retidos. O diagnóstico vale para a análise observada. [Referência do LeakCanary](https://chromium.googlesource.com/external/github.com/square/leakcanary/%2B/d4f89097f44b9e6fe2d3a0ad83b6ead9f8690db3%5E1..d4f89097f44b9e6fe2d3a0ad83b6ead9f8690db3/)
+
+**— RcM**

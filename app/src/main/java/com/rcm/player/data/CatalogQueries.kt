@@ -10,6 +10,7 @@ internal fun catalogVideoQuery(
     ascending: Boolean = true,
     recent: Boolean = false,
     filtered: Boolean = false,
+    favorites: Boolean = false,
 ): SimpleSQLiteQuery {
     val args = sources.toMutableList<Any>()
     val filters = mutableListOf(catalogStatus("v", filtered), bestSource(filtered))
@@ -24,6 +25,7 @@ internal fun catalogVideoQuery(
         args.add(search)
     }
     if (recent) filters.add("p.lastPlayedAt > 0")
+    if (favorites) filters.add("f.identity IS NOT NULL")
     val order = when (sort) {
         VideoSort.NAME -> "v.searchName"
         VideoSort.DATE -> "v.modifiedAt"
@@ -43,8 +45,10 @@ internal fun catalogVideoQuery(
                    AND h.outOfScope = 0 AND h.hasNomedia = 1
                ) THEN 1 ELSE 0 END AS hidden,
                v.filterReasons,
-               COALESCE(p.positionMs, 0) AS positionMs, COALESCE(p.lastPlayedAt, 0) AS lastPlayedAt
+               COALESCE(p.positionMs, 0) AS positionMs, COALESCE(p.lastPlayedAt, 0) AS lastPlayedAt,
+               f.identity IS NOT NULL AS isFavorite
         FROM videos v LEFT JOIN video_playback p ON p.uri = v.uri
+        LEFT JOIN video_favorites f ON f.identity = COALESCE('path:' || v.canonicalPath, 'uri:' || v.uri)
         WHERE ${filters.joinToString(" AND ")}
         ORDER BY $recentOrder$order $direction, v.searchName ASC, v.uri ASC
         """.trimIndent(),

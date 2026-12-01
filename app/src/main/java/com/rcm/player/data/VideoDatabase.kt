@@ -104,6 +104,9 @@ internal data class FolderRule(
 @Entity(tableName = "filter_overrides")
 internal data class StoredOverride(@PrimaryKey val key: String, val decision: String)
 
+@Entity(tableName = "video_favorites")
+internal data class FavoriteVideo(@PrimaryKey val identity: String)
+
 @Entity(tableName = "video_metadata")
 internal data class VideoMetadataCache(
     @PrimaryKey val uri: String,
@@ -118,7 +121,7 @@ internal data class VideoMetadataCache(
 
 @Dao
 internal interface VideoDao {
-    @RawQuery(observedEntities = [VideoRecord::class, PlaybackState::class])
+    @RawQuery(observedEntities = [VideoRecord::class, PlaybackState::class, FavoriteVideo::class])
     fun pagedVideos(query: SupportSQLiteQuery): PagingSource<Int, VideoItem>
 
     @RawQuery(observedEntities = [VideoRecord::class])
@@ -216,18 +219,33 @@ internal interface VideoDao {
 
     @Upsert
     suspend fun savePlayback(state: PlaybackState)
+
+    @Query("UPDATE video_playback SET positionMs = 0, lastPlayedAt = 0 WHERE positionMs != 0 OR lastPlayedAt != 0")
+    suspend fun clearPlaybackHistory()
+
+    @Upsert
+    suspend fun saveFavorite(favorite: FavoriteVideo)
+
+    @Query("DELETE FROM video_favorites WHERE identity = :identity")
+    suspend fun removeFavorite(identity: String)
 }
 
 @Database(
     entities = [
         VideoRecord::class, ScanCheckpoint::class, PlaybackState::class,
-        SafRoot::class, FolderRule::class, StoredOverride::class, VideoMetadataCache::class,
+        SafRoot::class, FolderRule::class, StoredOverride::class, VideoMetadataCache::class, FavoriteVideo::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 internal abstract class VideoDatabase : RoomDatabase() {
     abstract fun videoDao(): VideoDao
+}
+
+internal val FavoritesMigration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS video_favorites (identity TEXT NOT NULL PRIMARY KEY)")
+    }
 }
 
 internal val CatalogMigration = object : Migration(1, 2) {

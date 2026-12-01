@@ -1,6 +1,7 @@
 package com.rcm.player.ui
 
 import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ButtonDefaults
@@ -15,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.rcm.player.R
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.settings.AppTheme
 
@@ -133,8 +135,8 @@ private val RcmLight = RcmDark.copy(
     inversePrimary = RcmNeon,
     secondary = RcmObsidian,
     onSecondary = RcmWhite,
-    secondaryContainer = RcmObsidian,
-    onSecondaryContainer = RcmNeon,
+    secondaryContainer = RcmCrimson,
+    onSecondaryContainer = RcmObsidian,
     tertiary = RcmObsidian,
     onTertiary = RcmWhite,
     background = RcmWhite,
@@ -162,6 +164,14 @@ private val RcmLight = RcmDark.copy(
 private val RcmImpact = RcmDark.copy(background = RcmCrimson, onBackground = RcmObsidian)
 
 internal val LocalAppTheme = staticCompositionLocalOf { AppTheme.RCM_DARK }
+
+@Composable
+@DrawableRes
+internal fun rcmLogoResource(): Int = when (LocalAppTheme.current) {
+    AppTheme.RCM_LIGHT -> R.drawable.rcm_light
+    AppTheme.RCM_BRAND_IMPACT -> R.drawable.rcm_brand_impact
+    else -> R.drawable.rcm_original
+}
 
 @Composable
 internal fun rcmCardBorder() = if (LocalAppTheme.current.usesRcmPalette) {

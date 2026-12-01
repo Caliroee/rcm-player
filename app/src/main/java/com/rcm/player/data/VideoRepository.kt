@@ -54,7 +54,7 @@ class VideoRepository internal constructor(
     private val appContext = context.applicationContext
     private val database by lazy {
         Room.databaseBuilder(appContext, VideoDatabase::class.java, "videos.db")
-            .addMigrations(CatalogMigration)
+            .addMigrations(CatalogMigration, FavoritesMigration)
             .build()
     }
     private val dao get() = database.videoDao()
@@ -71,6 +71,8 @@ class VideoRepository internal constructor(
     private val accessLock = Any()
     private val access = MutableStateFlow(AccessScope(MediaAccess.NONE, 0))
     private val policyRevision = AtomicLong()
+    private val historyRevision = AtomicLong()
+    internal val playbackHistoryRevision get() = historyRevision.get()
     private val visibleSources = MutableStateFlow<List<String>>(emptyList())
     private val readableRoots = MutableStateFlow<Set<String>>(emptySet())
     private val mutableScanState = MutableStateFlow(ScanState())
@@ -188,9 +190,10 @@ class VideoRepository internal constructor(
         sort: VideoSort = VideoSort.NAME,
         ascending: Boolean = true,
         recent: Boolean = false,
+        favorites: Boolean = false,
     ): Flow<PagingData<VideoItem>> = visibleSources.flatMapLatest { sources ->
         if (sources.isEmpty()) flowOf(PagingData.empty())
-        else page(catalogVideoQuery(sources, folder, query, sort, ascending, recent))
+        else page(catalogVideoQuery(sources, folder, query, sort, ascending, recent, favorites = favorites))
     }
 
     fun filteredVideos(): Flow<PagingData<FilteredVideo>> = visibleSources.flatMapLatest { sources ->
@@ -530,6 +533,7 @@ class VideoRepository internal constructor(
         uri: String,
         positionMs: Long,
         durationMs: Long,
+        revision: Long,
         audioTrackId: String? = null,
         subtitleTrackId: String? = null,
         aspectRatio: String? = null,
@@ -542,9 +546,22 @@ class VideoRepository internal constructor(
         val record = dao.record(uri)
         val aliases = record?.let { matchingAliases(it) }.orEmpty()
         database.withTransaction {
+            if (revision != historyRevision.get()) return@withTransaction
             dao.savePlayback(state)
             for (alias in aliases) dao.savePlayback(state.copy(uri = alias.uri))
         }
+    }
+
+    suspend fun clearPlaybackHistory() {
+        database.withTransaction {
+            dao.clearPlaybackHistory()
+            historyRevision.incrementAndGet()
+        }
+    }
+
+    suspend fun setFavorite(uri: String, favorite: Boolean) {
+        val key = dao.record(uri)?.takeIf(::available)?.overrideKey ?: return
+        if (favorite) dao.saveFavorite(FavoriteVideo(key)) else dao.removeFavorite(key)
     }
 
     suspend fun clearThumbnailCache(): Boolean = thumbnails.clear()

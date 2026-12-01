@@ -374,13 +374,32 @@ internal fun FilteredVideosContent(model: LibraryViewModel) {
 }
 
 @Composable
-internal fun FilterItemMenu(name: String, onChange: (ItemOverride) -> Unit) {
+internal fun FilterItemMenu(
+    name: String,
+    favorite: Boolean = false,
+    onFavorite: ((Boolean) -> Unit)? = null,
+    onChange: (ItemOverride) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Glyph(LibraryGlyph.MORE, stringResource(R.string.phase3_item_options, name))
+            val label = if (onFavorite != null) R.string.library_video_actions else R.string.phase3_item_options
+            Glyph(LibraryGlyph.MORE, stringResource(label, name))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onFavorite != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(if (favorite) R.string.library_remove_favorite else R.string.library_add_favorite))
+                    },
+                    leadingIcon = { Glyph(LibraryGlyph.STAR, null) },
+                    onClick = {
+                        expanded = false
+                        onFavorite(!favorite)
+                    },
+                )
+                HorizontalDivider()
+            }
             ItemOverride.entries.forEach { rule ->
                 DropdownMenuItem(
                     text = {

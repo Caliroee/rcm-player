@@ -68,6 +68,17 @@
     <string name="library_quality_hd">HD</string>
     <string name="library_quality_sd">SD</string>
     <string name="library_recent">Recentes</string>
+    <string name="library_favorites">Favoritos</string>
+    <string name="library_favorite_badge">Favorito</string>
+    <string name="library_video_actions">Opções de %1$s</string>
+    <string name="library_add_favorite">Adicionar aos favoritos</string>
+    <string name="library_remove_favorite">Remover dos favoritos</string>
+    <string name="library_empty_favorites">Nenhum favorito</string>
+    <string name="library_empty_favorites_body">Use o menu de um vídeo para adicioná-lo aos favoritos.</string>
+    <string name="library_clear_history">Limpar histórico</string>
+    <string name="library_clear_history_body">Apagar o histórico de reprodução e zerar as posições salvas de todos os vídeos?</string>
+    <string name="library_history_cleared">Histórico limpo.</string>
+    <string name="library_history_error">Não foi possível limpar o histórico.</string>
     <string name="library_refresh">Atualizar biblioteca</string>
     <string name="library_retry">Tentar novamente</string>
     <string name="library_review_access">Revisar acesso</string>

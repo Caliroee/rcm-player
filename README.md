@@ -52,7 +52,7 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 
 O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. O roteiro de futuras ampliações está na fase 5. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md)
 
-A versão em desenvolvimento ganhou **RcM Escuro**, **RcM Claro** e **RcM Brand Impact** em **Configurações → Aparência → Tema**. As três opções usam a paleta RcM na biblioteca, nas configurações e nos controles do player. [Histórico de mudanças](CHANGELOG.md#em-desenvolvimento--110-dev)
+A versão em desenvolvimento tem **RcM Escuro**, **RcM Claro** e **RcM Brand Impact** em **Configurações → Aparência → Tema**. O logotipo da biblioteca e da tela Sobre acompanha o tema escolhido. Na biblioteca, o menu de cada vídeo permite adicioná-lo a **Favoritos**, e o menu de **Recentes** permite limpar o histórico e as posições salvas. [Histórico de mudanças](CHANGELOG.md#em-desenvolvimento--110-dev)
 
 ## Stack
 

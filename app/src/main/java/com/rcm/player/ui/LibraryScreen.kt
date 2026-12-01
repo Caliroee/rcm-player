@@ -1,5 +1,6 @@
 package com.rcm.player.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -61,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -91,6 +94,7 @@ import kotlinx.coroutines.flow.Flow
 private enum class BrowseTab(val title: Int, val icon: LibraryGlyph) {
     FOLDERS(R.string.library_folders, LibraryGlyph.FOLDER),
     ALL(R.string.library_all, LibraryGlyph.FILM),
+    FAVORITES(R.string.library_favorites, LibraryGlyph.STAR),
     RECENT(R.string.library_recent, LibraryGlyph.CLOCK),
 }
 
@@ -135,6 +139,7 @@ internal fun LibraryScreen(
     var tab by rememberSaveable { mutableStateOf(BrowseTab.FOLDERS) }
     var folder by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var confirmHistory by rememberSaveable { mutableStateOf(false) }
     val libraryOpen = page == LibraryPage.BROWSE || page == LibraryPage.SEARCH
     val partialFolders: List<VideoFolder>? = if (
         access == MediaAccess.PARTIAL && partialIndexReady &&
@@ -177,6 +182,24 @@ internal fun LibraryScreen(
     }
 
     BackHandler(page != LibraryPage.BROWSE || folder != null) { goBack() }
+
+    if (confirmHistory) {
+        val context = LocalContext.current
+        AlertDialog(
+            onDismissRequest = { confirmHistory = false },
+            title = { Text(stringResource(R.string.library_clear_history)) },
+            text = { Text(stringResource(R.string.library_clear_history_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmHistory = false
+                    model.clearPlaybackHistory { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+                }) { Text(stringResource(R.string.library_clear_history)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmHistory = false }) { Text(stringResource(R.string.library_cancel)) }
+            },
+        )
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
@@ -226,11 +249,12 @@ internal fun LibraryScreen(
                                 folderOpen = visibleFolder != null,
                                 canBrowse = canBrowse,
                                 settings = settings,
-                                showSort = visibleFolder != null || tab == BrowseTab.ALL,
+                                showSort = visibleFolder != null || tab == BrowseTab.ALL || tab == BrowseTab.FAVORITES,
                                 onBack = { folder = null },
                                 onSettingsChange = model::updateSettings,
                                 onRefresh = model::refresh,
                                 onPickVideo = onPickVideo,
+                                onClearHistory = if (tab == BrowseTab.RECENT) ({ confirmHistory = true }) else null,
                             )
                         }
 
@@ -238,6 +262,7 @@ internal fun LibraryScreen(
                             folder = visibleFolder.takeIf { page == LibraryPage.BROWSE },
                             query = query.trim().takeIf { page == LibraryPage.SEARCH }.orEmpty(),
                             recent = page == LibraryPage.BROWSE && tab == BrowseTab.RECENT,
+                            favorites = page == LibraryPage.BROWSE && tab == BrowseTab.FAVORITES,
                         )
                         when {
                             !canBrowse -> EmptyPanel(
@@ -280,7 +305,8 @@ internal fun LibraryScreen(
                                     // A coleção usa a concessão atual sem reaproveitar páginas da seleção anterior.
                                     remember(request, settings.sort, settings.ascending) {
                                         model.repository.videos(
-                                            request.folder, request.query, settings.sort, settings.ascending, request.recent,
+                                            request.folder, request.query, settings.sort, settings.ascending,
+                                            request.recent, request.favorites,
                                         )
                                     }
                                 } else {
@@ -295,10 +321,12 @@ internal fun LibraryScreen(
                                             grid = settings.grid,
                                             searching = page == LibraryPage.SEARCH,
                                             recent = request.recent,
+                                            favorites = request.favorites,
                                             scanning = scan.running,
                                             onPlay = onPlay,
                                             onPickVideo = onPickVideo,
                                             onOverride = model::setOverride,
+                                            onFavorite = model::setFavorite,
                                         )
                                     }
                                 }
@@ -363,7 +391,7 @@ private fun LibraryHeader(
     ) {
         if (page == LibraryPage.BROWSE) {
             Image(
-                painterResource(R.drawable.rcm_original),
+                painterResource(rcmLogoResource()),
                 contentDescription = null,
                 modifier = Modifier.size(34.dp),
             )
@@ -430,6 +458,7 @@ private fun LibraryToolbar(
     onSettingsChange: ((AppSettings) -> AppSettings) -> Unit,
     onRefresh: () -> Unit,
     onPickVideo: () -> Unit,
+    onClearHistory: (() -> Unit)?,
 ) {
     var sortOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -510,6 +539,15 @@ private fun LibraryToolbar(
                 Glyph(LibraryGlyph.MORE, stringResource(R.string.library_actions))
             }
             DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                if (onClearHistory != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.library_clear_history)) },
+                        onClick = {
+                            moreOpen = false
+                            onClearHistory()
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.library_open_file)) },
                     onClick = {
@@ -669,10 +707,12 @@ private fun VideoCollection(
     grid: Boolean,
     searching: Boolean,
     recent: Boolean,
+    favorites: Boolean,
     scanning: Boolean,
     onPlay: (VideoItem) -> Unit,
     onPickVideo: () -> Unit,
     onOverride: (String, ItemOverride) -> Unit,
+    onFavorite: (String, Boolean) -> Unit,
 ) {
     val items = pages.collectAsLazyPagingItems()
     val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
@@ -695,14 +735,23 @@ private fun VideoCollection(
             else -> {
                 if (!scanning) {
                     EmptyPanel(
-                        icon = if (recent) LibraryGlyph.CLOCK else LibraryGlyph.FILM,
+                        icon = when {
+                            recent -> LibraryGlyph.CLOCK
+                            favorites -> LibraryGlyph.STAR
+                            else -> LibraryGlyph.FILM
+                        },
                         title = when {
                             recent -> R.string.library_empty_recent
+                            favorites -> R.string.library_empty_favorites
                             searching -> R.string.library_no_results
                             else -> R.string.library_empty_videos
                         },
-                        description = if (recent) R.string.library_empty_recent_body else null,
-                        action = if (!searching && !recent) R.string.library_open_file else null,
+                        description = when {
+                            recent -> R.string.library_empty_recent_body
+                            favorites -> R.string.library_empty_favorites_body
+                            else -> null
+                        },
+                        action = if (!searching && !recent && !favorites) R.string.library_open_file else null,
                         onAction = onPickVideo,
                     )
                 }
@@ -721,7 +770,7 @@ private fun VideoCollection(
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
                 items[index]?.let { item ->
-                    VideoCard(item, repository, grid = true, onOverride = onOverride) { onPlay(item) }
+                    VideoCard(item, repository, grid = true, onOverride = onOverride, onFavorite = onFavorite) { onPlay(item) }
                 }
             }
         }
@@ -733,7 +782,7 @@ private fun VideoCollection(
         ) {
             items(items.itemCount, key = items.itemKey { it.uri }) { index ->
                 items[index]?.let { item ->
-                    VideoCard(item, repository, grid = false, onOverride = onOverride) { onPlay(item) }
+                    VideoCard(item, repository, grid = false, onOverride = onOverride, onFavorite = onFavorite) { onPlay(item) }
                 }
             }
         }
@@ -762,10 +811,12 @@ private fun EmptyPanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.width(360.dp),
             ) {
+                val lightFilm = icon == LibraryGlyph.FILM && LocalAppTheme.current == AppTheme.RCM_LIGHT
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = if (lightFilm) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (lightFilm) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                    border = if (lightFilm) rcmCardBorder() else null,
                 ) {
                     Glyph(icon, null, Modifier.padding(20.dp), size = 30.dp)
                 }

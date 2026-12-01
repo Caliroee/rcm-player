@@ -204,6 +204,7 @@ internal data class VideoListRequest(
     val folder: VideoFolder? = null,
     val query: String = "",
     val recent: Boolean = false,
+    val favorites: Boolean = false,
 )
 
 internal data class SettingsOperation(
@@ -241,7 +242,7 @@ internal class LibraryViewModel(
         request,
         settings.map { it.sort to it.ascending }.distinctUntilChanged(),
     ) { list, sort -> list to sort }.flatMapLatest { (list, sort) ->
-        repository.videos(list.folder, list.query, sort.first, sort.second, list.recent)
+        repository.videos(list.folder, list.query, sort.first, sort.second, list.recent, list.favorites)
     }.cachedIn(viewModelScope)
 
     fun updateAccess(access: MediaAccess) {
@@ -322,6 +323,22 @@ internal class LibraryViewModel(
 
     fun setOverride(uri: String, value: ItemOverride) {
         viewModelScope.launch { repository.setOverride(uri, value) }
+    }
+
+    fun setFavorite(uri: String, favorite: Boolean) {
+        viewModelScope.launch { repository.setFavorite(uri, favorite) }
+    }
+
+    fun clearPlaybackHistory(onResult: (Int) -> Unit) {
+        viewModelScope.launch {
+            val message = try {
+                repository.clearPlaybackHistory()
+                R.string.library_history_cleared
+            } catch (_: android.database.sqlite.SQLiteException) {
+                R.string.library_history_error
+            }
+            onResult(message)
+        }
     }
 
     fun enableFolder(folder: VideoFolder, enabled: Boolean) {

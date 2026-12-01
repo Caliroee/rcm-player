@@ -64,6 +64,17 @@
     <string name="library_quality_hd">HD</string>
     <string name="library_quality_sd">SD</string>
     <string name="library_recent">Recent</string>
+    <string name="library_favorites">Favorites</string>
+    <string name="library_favorite_badge">Favorite</string>
+    <string name="library_video_actions">Options for %1$s</string>
+    <string name="library_add_favorite">Add to favorites</string>
+    <string name="library_remove_favorite">Remove from favorites</string>
+    <string name="library_empty_favorites">No favorites yet</string>
+    <string name="library_empty_favorites_body">Open the menu on a video to add it to favorites.</string>
+    <string name="library_clear_history">Clear history</string>
+    <string name="library_clear_history_body">Clear playback history and reset the saved positions for all videos?</string>
+    <string name="library_history_cleared">History cleared.</string>
+    <string name="library_history_error">Could not clear playback history.</string>
     <string name="library_refresh">Refresh library</string>
     <string name="library_retry">Try again</string>
     <string name="library_review_access">Review access</string>

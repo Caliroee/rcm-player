@@ -116,6 +116,7 @@ internal fun VideoCard(
     repository: VideoRepository,
     grid: Boolean,
     onOverride: (String, ItemOverride) -> Unit,
+    onFavorite: (String, Boolean) -> Unit,
     onPlay: () -> Unit,
 ) {
     Surface(
@@ -130,7 +131,7 @@ internal fun VideoCard(
                 VideoThumbnail(item, repository, Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     VideoLabels(item, Modifier.weight(1f).padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
-                    FilterItemMenu(item.name) { onOverride(item.uri, it) }
+                    FilterItemMenu(item.name, item.isFavorite, { onFavorite(item.uri, it) }) { onOverride(item.uri, it) }
                 }
             }
         } else {
@@ -141,7 +142,7 @@ internal fun VideoCard(
             ) {
                 VideoThumbnail(item, repository, Modifier.width(116.dp).clip(RoundedCornerShape(9.dp)))
                 VideoLabels(item, Modifier.weight(1f).padding(end = 4.dp))
-                FilterItemMenu(item.name) { onOverride(item.uri, it) }
+                FilterItemMenu(item.name, item.isFavorite, { onFavorite(item.uri, it) }) { onOverride(item.uri, it) }
             }
         }
     }
@@ -213,12 +214,18 @@ private fun VideoLabels(item: VideoItem, modifier: Modifier) {
     val new = timestamp > 0 && item.lastPlayedAt == 0L &&
         System.currentTimeMillis() - timestamp in 0L..(7L * DateUtils.DAY_IN_MILLIS)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            item.name,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleSmall,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                item.name,
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (item.isFavorite) {
+                Glyph(LibraryGlyph.STAR, stringResource(R.string.library_favorite_badge), size = 16.dp)
+            }
+        }
         val metadata = listOfNotNull(quality, size).joinToString(stringResource(R.string.library_metadata_separator))
         if (metadata.isNotEmpty()) {
             Text(
@@ -268,7 +275,7 @@ private fun qualityLabel(width: Int, height: Int): Int? {
 }
 
 internal enum class LibraryGlyph {
-    BACK, CHEVRON, CHECK, CLOSE, CLOCK, FILM, FOLDER, GRID, LIST, MORE, SEARCH, SETTINGS, SORT,
+    BACK, CHEVRON, CHECK, CLOSE, CLOCK, FILM, FOLDER, GRID, LIST, MORE, SEARCH, SETTINGS, SORT, STAR,
 }
 
 @Composable
@@ -322,6 +329,18 @@ internal fun Glyph(
                 line(17, 4, 17, 20)
                 line(3, 12, 7, 12)
                 line(17, 12, 21, 12)
+            }
+            LibraryGlyph.STAR -> {
+                line(12, 3, 15, 9)
+                line(15, 9, 22, 10)
+                line(22, 10, 17, 15)
+                line(17, 15, 18, 21)
+                line(18, 21, 12, 18)
+                line(12, 18, 6, 21)
+                line(6, 21, 7, 15)
+                line(7, 15, 2, 10)
+                line(2, 10, 9, 9)
+                line(9, 9, 12, 3)
             }
             LibraryGlyph.FOLDER -> {
                 line(3, 19, 3, 5)

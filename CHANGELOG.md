@@ -4,6 +4,8 @@
 
 - **Configurações → Aparência → Tema** ganhou RcM Escuro, RcM Claro e RcM Brand Impact. O RcM Escuro é o padrão quando ainda não há tema escolhido. As preferências salvas e os backups existentes continuam válidos.
 - Os temas conectam as cores oficiais RcM à biblioteca, às configurações e ao player. Brand Impact usa o cabeçalho crimson e superfícies Obsidian para leitura. A seção Sobre inclui o crédito a RcM.
+- O logotipo da biblioteca e da tela Sobre muda com o tema RcM. No RcM Claro, o ícone de filme da tela inicial ganhou fundo branco, contorno Obsidian e traço crimson.
+- A aba **Favoritos** guarda os vídeos marcados pelo menu de cada item. **Recentes → Mais opções → Limpar histórico** remove o histórico e zera as posições salvas após confirmação. Favoritos e preferências de faixas ficam disponíveis. [Validação da 5.2](docs/TESTES.md#sub-etapa-52)
 
 ## 1.0.0
 
@@ -82,4 +84,4 @@ O app foi atualizado por cima da 0.1.0 no POCO. Nele foram verificados SAF, recu
 
 Primeiro MVP instalável. Incluiu biblioteca de vídeos do MediaStore com pastas, busca, recentes, ordenação, lista e grade. O player Media3 já oferecia retomada, gestos, velocidade, faixas de áudio e legendas, mudança de proporção e orientação, temporizador e abertura por outros apps. Quatro testes unitários passaram, e a compilação release de verificação ficou em cerca de **3,1 MB**. [Código da 0.1.0](https://github.com/Caliroee/rcm-player/tree/v0.1.0)
 
-**— RCM**
+**— RcM**
