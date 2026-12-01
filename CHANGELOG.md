@@ -1,5 +1,13 @@
 # Histórico de versões do RCM Player
 
+## 1.0.0
+
+**Versão assinada · Sub-etapa 4.5 concluída · 100% do escopo de aceite da v1**
+
+- O APK com R8 e redução de recursos atualizou a RC1 no POCO com a chave de distribuição existente. O Baseline Profile de abertura está no APK de 3,45 MB.
+- Nove vídeos sintéticos reproduziram no POCO, incluindo HEVC Main 10, AV1, 4K60 e AVI com MPEG-4 Parte 2. A reprodução básica passou também no Android 8 e no Android 14 emulados.
+- O aceite verificou rotação, PiP, desconexão Bluetooth, áudio com tela bloqueada, perda de foco e acesso parcial ou revogado. [Matriz e limitações](docs/TESTES.md#sub-etapa-45)
+
 ## 1.0.0-rc1
 
 **Candidata assinada · Sub-etapa 4.4 concluída · 97% da v1**

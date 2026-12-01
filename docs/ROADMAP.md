@@ -2,14 +2,14 @@
 
 O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para usar a própria biblioteca no celular, sem anúncios, recomendações ou dependência de conexão. A v1 tem foco em reprodução offline e instalação por APK.
 
-**Candidata assinada 1.0.0-rc1 · 97% do escopo estimado da v1.** A 4.4 está concluída. Os recursos opcionais ficam fora do cálculo. [Progresso entre sessões](PROGRESSO.md)
+**Versão assinada 1.0.0 · 100% do escopo de aceite da v1.** A fase 4 está concluída. As ampliações opcionais estão na fase 5. [Progresso entre sessões](PROGRESSO.md)
 
 | Fase | Peso na v1 | Estado | Entrega |
 | --- | ---: | --- | --- |
 | 0 e 1 · Ambiente e análise | 10% | Concluídas | Ambiente Android, observação do Mi Video, medidas exploratórias e arquitetura independente. |
 | 2 · Versão 0.1.0 | 40% | Concluída | Biblioteca MediaStore, player e abertura por outros apps. |
 | 3 · Versão 0.2.0 | 30% | Implementada | SAF, fontes adicionais, filtros, ocultos, PiP e áudio em segundo plano. |
-| 4 · Preparação da v1 | 20% | 4.4 concluída · próxima 4.5 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
+| 4 · Preparação da v1 | 20% | Concluída na v1.0.0 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
 | 5 · Ampliações | — | Em avaliação | Melhorias de biblioteca e player, atalhos, proteção de ocultos e variante opcional com codecs extras. |
 
 [Histórico por versão e código novo](../CHANGELOG.md) · [Arquitetura](ARQUITETURA.md) · [Relatório de testes](TESTES.md)
@@ -32,7 +32,7 @@ A 0.3.0 reúne os perfis de desempenho, o backup JSON, o diagnóstico local, a r
 | 4.2 · Backup, acessibilidade e idioma | 89% | Encerrada. Backup, temas e rótulos verificados. TalkBack com fonte a 200% nas três telas do POCO segue pendente. |
 | 4.3 · Release assinado | 93% | Concluída. `v1.0.0-rc1` instalada sobre a 0.3.0 no POCO, com preferência preservada, reprodução e aba Agradecimentos conferidas. |
 | 4.4 · Medição essencial | 97% | Concluída. Partida e rolagem de 5 mil atingiram as metas no POCO. A passada em debug registrou os avisos do StrictMode. |
-| 4.5 · Compatibilidade e aceite | 100% | Completar a matriz enxuta e marcar `v1.0.0`. |
+| 4.5 · Compatibilidade e aceite | 100% | Concluída. Release `v1.0.0` confirmado no POCO, Android 8 e Android 14. [Resultados](TESTES.md#sub-etapa-45) |
 
 ### 1. Desempenho e uso de recursos
 
@@ -54,10 +54,10 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ### 2. Compatibilidade, reprodução e permissões
 
-- O POCO e emuladores nas APIs 26, 30, 34 e 37 passaram pela instalação, abertura e reprodução H.264, com decodificação por software na API 37 emulada. O aceite da 4.5 usa POCO, API 26 e API 34, com cerca de 2 GB e dois núcleos em um emulador. API 30, tablet e dobrável ficam no checklist opcional.
-- Validar a seleção parcial de mídia, a revogação de acesso, a migração mantendo histórico e preferências, o SAF em SD e OTG e o modo avançado com autorização manual.
-- Exercitar rotação, retomada após morte do processo, PiP nas APIs 26–30, áudio com tela bloqueada, mudança de foco de áudio, desconexão de fone e economia de bateria. Verificar o áudio sob as restrições do HyperOS.
-- Rodar uma vez o lote enxuto de aproximadamente dez amostras de H.264, HEVC de 8 e 10 bits, VP9, AV1, 4K60, vídeo vertical, AVI e MKV com múltiplas faixas. Registrar as limitações observadas por formato e aparelho.
+- A matriz final usou o POCO e emuladores das APIs 26 e 34. O Android 8 emulado rodou com cerca de 2 GB e dois núcleos. A API 30, tablets e dobráveis permanecem no checklist opcional.
+- A seleção parcial e a revogação passaram na API 34. O POCO confirmou rotação, entrada em PiP e pausa após desconectar o fone. O áudio com tela bloqueada e a perda de foco passaram na API 34.
+- O lote de nove clipes passou no POCO, de H.264 a AV1, incluindo AVI com MPEG-4 Parte 2. A compatibilidade de cada arquivo depende do contêiner, das faixas e dos decodificadores do aparelho. [Resultados por amostra](TESTES.md#sub-etapa-45)
+- A validação de SAF com SD e OTG, PiP nas APIs 26–30 e áudio prolongado sob restrições do HyperOS permanece no checklist complementar.
 
 ### 3. Acessibilidade, idioma e preferências
 

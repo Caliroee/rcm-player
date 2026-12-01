@@ -6,14 +6,14 @@ Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre 
 
 ## Estado do projeto
 
-O projeto chegou a **97% do escopo estimado da v1** com a candidata assinada **1.0.0-rc1**. Ela foi instalada sobre a 0.3.0 no POCO X7 Pro e inclui a nova aba **Sobre → Agradecimentos**. [Progresso e pendências](docs/PROGRESSO.md)
+O **RCM Player 1.0.0** concluiu **100% do escopo de aceite da v1**. O APK assinado de 3,45 MB atualizou a RC1 no POCO X7 Pro e foi validado também no Android 8 e no Android 14 emulados. [Validação e limites](docs/TESTES.md#sub-etapa-45) · [Histórico da v1](CHANGELOG.md#100)
 
 | Etapa | Peso estimado | Estado |
 | --- | ---: | --- |
 | Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
 | Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
 | Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
-| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | 4.4 concluída · próxima 4.5 |
+| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Concluída na v1.0.0 |
 
 ## O que mudou da 0.1.0 para a 0.2.0
 
@@ -46,9 +46,9 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 6. **Fontes e filtros.** Ampliei o catálogo com pastas escolhidas no seletor do Android e acesso avançado opcional. O Room migra o índice e preserva o histórico, o scanner reaproveita metadados dos arquivos conhecidos e a tela **Itens filtrados** mostra os motivos e permite escolher exceções. O WorkManager agenda atualizações locais. [Regras e perfis](docs/FILTROS.md)
 7. **Reprodução fora da tela do player.** Acrescentei a janela flutuante e o áudio em segundo plano. Ambos usam a sessão existente. Quando só o áudio continua tocando, o player desativa a faixa de vídeo e volta a exibi-la na posição atual ao reabrir a tela.
 
-## Próxima etapa
+## Desempenho e próximas etapas
 
-O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de testes](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md) · [Histórico da candidata](CHANGELOG.md#100-rc1)
+O Macrobenchmark no POCO registrou mediana de 338,3 ms na partida a frio com perfil e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. O roteiro de futuras ampliações está na fase 5. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Roadmap](docs/ROADMAP.md)
 
 ## Stack
 

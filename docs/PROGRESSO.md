@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**Versão 1.0.0-rc1 · 97% da v1 · 4.4 concluída**
+**Versão 1.0.0 · 100% do escopo de aceite da v1 · 4.5 concluída**
 
 ## Feito
 
@@ -10,21 +10,22 @@
 - 4.2 com `assembleDebug` verde e 7 testes de backup aprovados. Uma passada no POCO confirmou Biblioteca, Player e a seleção dos quatro temas. O tema inicial Escuro foi restaurado. As chaves dos recursos pt-BR/en coincidem. [Validação da 4.2](TESTES.md#sub-etapa-42)
 - A `1.0.0-rc1` assinada atualizou a 0.3.0 no POCO com o certificado existente. A preferência de grade persistiu, a aba Agradecimentos mostrou os quatro créditos e a amostra H.264 tocou. Build debug e release verdes, com 2 testes de preferências. [Validação da 4.3](TESTES.md#sub-etapa-43) · [Assinatura](ASSINATURA.md)
 - 4.4 com `assembleDebug` e APKs de medição verdes. O Baseline Profile existente foi reaproveitado. No POCO, a partida a frio teve mediana de 338,3 ms e a rolagem de 5 mil vídeos sintéticos registrou 0% de quadros lentos pelo GfxInfo em 8 iterações. Passada em debug feita em Biblioteca, Configurações e reprodução H.264. [Validação da 4.4](TESTES.md#sub-etapa-44)
+- 4.5 com builds debug e release verdes e APK assinado instalado sobre a RC1. Nove amostras passaram no POCO. Android 8 e 14 emulados reproduziram H.264. Rotação, entrada em PiP, desconexão Bluetooth, tela bloqueada, perda de foco e revogação foram confirmadas na matriz. [Validação da 4.5](TESTES.md#sub-etapa-45)
 
 ## Falta
 
-- **4.5 → 100%.** Rodar a matriz mínima e o lote enxuto de formatos uma vez, registrar limites e marcar `v1.0.0`. [Roadmap](ROADMAP.md)
+- Ampliações opcionais da fase 5 aguardam autorização. [Roadmap](ROADMAP.md)
 
 ## Pendências conhecidas
 
 - A passada conjunta de TalkBack e fonte a 200% em Biblioteca, Player e Configurações no POCO ficou pendente porque o aparelho permaneceu com fonte a 90% e TalkBack desligado. Há evidência anterior de TalkBack no player do POCO e de 200% com pt-BR/en no tablet emulado.
 - A mediana histórica até o primeiro quadro no POCO foi de 517,5 ms. O StrictMode registrou acessos a disco durante a passada curta em debug. O Mi Video tem uma abertura histórica de 832 ms, medida em outro cenário. [Medições](TESTES.md)
 - A única checagem de 10 mil terminou na preparação. A biblioteca exibiu 10.000 itens antes do teste e a espera pela contagem após reiniciar o app atingiu o limite de 60 s. [Medições](TESTES.md#sub-etapa-44)
-- Faltam cenários de foco de áudio, fone desconectado e acesso parcial/revogado. A matriz enxuta prioriza POCO, API 26 e API 34.
+- O fechamento do PiP no POCO ficou inconclusivo nesta passada. Há verificação anterior de fechamento no Android 17 emulado. A checagem complementar de PiP nas APIs 26–30 e de áudio prolongado sob restrições de bateria continua registrada no roadmap.
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **4.5**. Confirmar POCO e emuladores API 26 e 34, com cerca de 2 GB e 2 núcleos em um deles. Rodar o lote reduzido de formatos uma vez e conferir rotação, PiP, áudio com tela bloqueada, foco de áudio, fone desconectado e acesso parcial ou revogado. Atualizar TESTES, README e ROADMAP e publicar a tag `v1.0.0` após o aceite.
+Aguardar autorização explícita para a fase 5. Ao receber o OK, usar a seção da fase 5 no roadmap para propor sub-etapas pequenas a partir da `v1.0.0`.
 
 ## Ideias futuras
 

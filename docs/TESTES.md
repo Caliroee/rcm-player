@@ -213,3 +213,25 @@ A checagem complementar com 10 mil vídeos teve uma execução. A biblioteca exi
 O Mi Video registrou 832 ms em uma abertura na fase 1, com outra biblioteca e outro método. O valor foi reaproveitado como referência histórica de partida. Uma comparação direta de rolagem exige a mesma biblioteca e metodologia. [Análise de referência](ANALISE_REFERENCIA.md)
 
 A passada em debug percorreu Biblioteca, Configurações e a reprodução de um H.264 sintético. A sessão confirmou o estado de reprodução e o controle Pausar. O StrictMode registrou 35 avisos de leitura e 5 de escrita em disco no processo, incluindo chamadas que passam pela biblioteca e pelo player. O LeakCanary monitorou objetos ao sair do player. A passada curta ficou sem relatório de vazamento confirmado ou exceção fatal no log do processo.
+
+## Sub-etapa 4.5
+
+Em 1 de dezembro de 2026, `assembleDebug` e `assembleRelease` passaram. O APK `1.0.0` (versionCode 5) tem 3.453.495 bytes, assinatura V2 e V3, Baseline Profile empacotado e suporte a ARM e x86 em 32 e 64 bits. A inspeção do APK confirmou as permissões offline. SHA-256 `e024d9e36aef512acf44093592bda918dbbb594f0440b73e14a8631eeb8df7f6`. [Assinatura e guarda da chave](ASSINATURA.md)
+
+| Ambiente | Aceite observado |
+| --- | --- |
+| POCO X7 Pro · Android 16 · ARM64 | A v1 assinada atualizou a RC1. Os nove vídeos reproduziram. Na troca de paisagem para retrato, a posição pausada permaneceu em 128.979 ms. A janela PiP mostrou o vídeo em reprodução. Ao desconectar o fone Bluetooth com o vídeo tocando, o Android registrou a mudança de rota e o player pausou na posição atual. |
+| Android 8 · API 26 · x86_64 · cerca de 2 GB e 2 núcleos | Instalação, abertura, permissão legada e reprodução H.264 via `ACTION_VIEW` passaram. O vídeo chegou ao fim em 22 s. |
+| Android 14 · API 34 · x86_64 | Na seleção parcial, só o vídeo vertical escolhido apareceu. Após revogar a permissão, o app voltou à tela de acesso. Durante o bloqueio da tela, a sessão H.264 continuou em reprodução e avançou. A variante debug tomou o foco de áudio e a versão assinada pausou. |
+
+| Amostra no POCO | Resultado nesta configuração |
+| --- | --- |
+| H.264 com AAC · MP4 | Reprodução confirmada com imagem e áudio. Usada em rotação, PiP e desconexão Bluetooth. |
+| HEVC Main e Main 10 · MP4 | As duas amostras, de 8 e 10 bits, apresentaram quadros com decodificador do aparelho. |
+| VP9 · WebM e AV1 · MP4 | As duas amostras apresentaram quadros com decodificador do aparelho. |
+| 4K60 · MP4 H.264 | Clipe de 3.840 × 2.160 a 60 fps apresentou quadros. A passada confirma reprodução, e o desempenho sustentado depende do clipe e do aparelho. |
+| Vertical · MP4 H.264 com AAC | Apresentou quadros com orientação vertical. |
+| MKV · H.264, duas faixas AAC e SRT embutido | Apresentou quadros. A amostra incluiu SRT externo ao lado do vídeo. A seleção de cada faixa ficou fora desta passada. |
+| AVI · MPEG-4 Parte 2 | Apresentou quadros com o decodificador Android. O resultado cobre a combinação testada de contêiner e codec. |
+
+O fechamento do PiP no POCO ficou inconclusivo nesta passada. O fechamento foi observado anteriormente no Android 17 emulado. TalkBack com fonte a 200% no POCO, PiP nas APIs 26–30 e áudio prolongado sob restrições de bateria seguem no checklist complementar. Os clipes e registros brutos permanecem no ambiente de teste. [Próximas etapas](ROADMAP.md)

@@ -18,8 +18,8 @@ android {
         applicationId = "com.rcm.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.0-rc1"
+        versionCode = 5
+        versionName = "1.0.0"
         manifestPlaceholders["rcmProfileReceiver"] = "false"
     }
 
