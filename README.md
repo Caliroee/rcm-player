@@ -77,9 +77,10 @@ O HyperOS pode voltar à tela inicial ao aplicar o ícone. Nesse caso, reabra o 
 
 No código posterior à prévia, a 5.6 acrescentou ações para erros de codec, exportação de quadros em PNG e atalhos **Espaço/K** e **J/L**. [Validação da 5.6 no POCO](docs/TESTES.md#sub-etapa-56)
 
+O Galaxy J7 Prime2 com Android 9 e ARM de 32 bits recebeu a edição de teste da 5.6. A passada confirmou reprodução H.264, legenda SRT, gravação PNG e comandos de mídia. [Matriz e limites dos codecs no J7](docs/TESTES.md#sub-etapa-561)
+
 ### O que ainda mudará
 
-- **5.6.1** Aceite no Galaxy J7, começando pela versão do Android e a instalação.
 - **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
 
 ## Stack

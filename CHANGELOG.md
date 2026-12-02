@@ -5,6 +5,7 @@
 - O player diferencia limites de codec, falhas do decodificador, problemas de áudio e contêiner ilegível. Na tela de erro, é possível consultar detalhes, tentar por software quando aplicável e encaminhar URLs `content://` a outro app de vídeo pelo Android.
 - **Opções do player → Salvar quadro** exporta a imagem do vídeo em PNG pelo seletor de arquivos. O teclado aceita **Espaço/K** para reproduzir ou pausar e **J/L** para retroceder ou avançar.
 - Fechar o player encerra o serviço de reprodução. No encerramento, ele libera e descarta as referências ao player, à sessão e ao marcador A–B. O LeakCanary continua acompanhando o serviço na edição debug. [Validação da 5.6](docs/TESTES.md#sub-etapa-56)
+- A edição de teste foi validada em um Galaxy J7 Prime2 com Android 9 e ARM de 32 bits. A matriz registra os resultados de H.264, MKV, HEVC de 8 e 10 bits e AV1. [Validação da 5.6.1](docs/TESTES.md#sub-etapa-561)
 
 ## 1.1.0-dev.2
 

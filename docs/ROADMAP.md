@@ -73,7 +73,7 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ## Fase 5 · Ampliações
 
-A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A 5.6 cobre as mudanças do player e a checagem no POCO. A 5.6.1 cobre o aceite em aparelho antigo no Galaxy J7. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
+A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. O código da 5.6 foi validado no POCO e passou pela checagem de compatibilidade no Galaxy J7 Prime2 na 5.6.1. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 
 | Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A 5.6 cobre as mud
 | 5.4 · P1 | Controles do player | Repetição A–B, fila da sessão e prévia na barra em aparelhos compatíveis. [Validação](TESTES.md#sub-etapa-54) |
 | 5.5 · P1 | Áudio, legendas e ícone | Sincronização de legendas, reforço de volume com aviso de distorção e seletor do ícone adaptativo RcM. [Validação](TESTES.md#sub-etapa-55) |
 | 5.6 · P1 | Player e POCO | Ações para erros de codecs, exportação de quadro, teclado e comandos de mídia pela sessão. [Validação](TESTES.md#sub-etapa-56) |
-| 5.6.1 · P1 | Galaxy J7 | Confirmar modelo, versão do Android e ABI. Rodar uma passada de instalação, reprodução, busca, legendas e exportação de quadro. Registrar os codecs e controles que o aparelho aceita. |
+| 5.6.1 · P1 | Galaxy J7 | Passada realizada no J7 Prime2 com Android 9 e ARM de 32 bits. Instalação, reprodução H.264, legenda, PNG e controles confirmados. Busca inconclusiva. [Matriz](TESTES.md#sub-etapa-561) |
 | 5.7 · P2 | Acesso rápido e privacidade | Atalho **Continuar assistindo** e proteção de **Mostrar vídeos ocultos** por biometria ou PIN. |
 | 5.8 · P2 | Codecs adicionais | Avaliar a extensão FFmpeg em uma variante `full`, incluindo compilação, licenças, tamanho e formatos suportados. |
 

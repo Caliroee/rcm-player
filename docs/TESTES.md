@@ -277,6 +277,18 @@ O APK de distribuição `1.1.0-dev.2` tem 3.666.879 bytes e código de versão 7
 - A checagem encontrou o `PlaybackService` iniciado mesmo após voltar do player. Depois da correção, o serviço saiu da lista de serviços ativos ao voltar de uma reprodução H.264. O log filtrado ficou sem exceção fatal.
 - Os 16 registros iniciais do LeakCanary tinham uma única assinatura de biblioteca no campo `ResourcesImpl.mAppContext` do HyperOS. Eram 12 ocorrências de `SystemJobService` e 4 de `PlaybackService`. A leitura final registrou mais uma do agendador, totalizando 17, e zero assinaturas classificadas como vazamento do app. A correção atua no ciclo de vida do player. A referência do fabricante pode continuar sendo registrada pelo diagnóstico. [Rastro conhecido no LeakCanary](https://github.com/square/leakcanary/blob/v2.14/shark-android/src/main/java/shark/AndroidReferenceMatchers.kt#L1435-L1454)
 
-O teste de compatibilidade no Galaxy J7 está reservado à 5.6.1. [Roadmap](ROADMAP.md#fase-5--ampliações)
+## Sub-etapa 5.6.1
+
+Galaxy J7 Prime2 (SM-G611MT), Android 9 (API 28), ABI principal `armeabi-v7a` e 2,75 GiB de RAM detectados pelo sistema. Instalação da edição debug da 5.6 por USB concluída. A biblioteca exibiu a pasta sintética e o MediaStore retornou quatro amostras na consulta. A busca por nome ficou inconclusiva porque a automação não conseguiu uma hierarquia estável na tela de busca.
+
+| Amostra | Observação no J7 |
+| --- | --- |
+| H.264 em MP4 | Reprodução com imagem e SRT externo visível. |
+| H.264 em MKV multifaixa | Quadros apresentados. |
+| HEVC de 8 bits | Quadros apresentados. |
+| HEVC Main 10 | Sem imagem. Exibiu `ERROR_CODE_DECODING_FAILED` e a opção de tentar por software. |
+| AV1 em MP4 | A sessão entrou em reprodução e nenhum quadro foi apresentado na janela de teste. |
+
+A tecla **K** pausou o H.264. Os eventos de mídia do Android reproduziram e pausaram. **Salvar quadro** produziu um PNG válido de 1.620 × 1.080 em `Movies/_teste_player/RCM_J7_561`. Ao voltar, o serviço saiu da lista de serviços ativos. O log filtrado ficou sem exceção fatal.
 
 **— RcM**
