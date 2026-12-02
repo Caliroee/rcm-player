@@ -59,7 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-internal enum class SettingsSection { OVERVIEW, DEFAULT_PLAYER, ABOUT, LICENSES }
+internal enum class SettingsSection { OVERVIEW, DEFAULT_PLAYER, APP_ICON, ABOUT, LICENSES }
 
 private enum class ChoiceDialog {
     THEME, SEEK, SUBTITLE_SIZE, SUBTITLE_COLOR, SUBTITLE_BACKGROUND, SUBTITLE_POSITION,
@@ -77,6 +77,7 @@ internal fun SettingsContent(
     onPickVideo: () -> Unit,
     onRefresh: () -> Unit,
     onDefaultApps: () -> Unit,
+    onAppIcon: () -> Unit,
     onAbout: () -> Unit,
     onLicenses: () -> Unit,
     onMonitoredFolders: () -> Unit,
@@ -85,6 +86,7 @@ internal fun SettingsContent(
 ) {
     when (page) {
         SettingsSection.DEFAULT_PLAYER -> DefaultPlayerHelp()
+        SettingsSection.APP_ICON -> LauncherIconSettings()
         SettingsSection.ABOUT -> AboutContent(onLicenses)
         SettingsSection.LICENSES -> LicensesContent()
         SettingsSection.OVERVIEW -> SettingsOverview(
@@ -96,6 +98,7 @@ internal fun SettingsContent(
             onPickVideo,
             onRefresh,
             onDefaultApps,
+            onAppIcon,
             onAbout,
             onMonitoredFolders,
             onFilteredVideos,
@@ -114,6 +117,7 @@ private fun SettingsOverview(
     onPickVideo: () -> Unit,
     onRefresh: () -> Unit,
     onDefaultApps: () -> Unit,
+    onAppIcon: () -> Unit,
     onAbout: () -> Unit,
     onMonitoredFolders: () -> Unit,
     onFilteredVideos: () -> Unit,
@@ -300,6 +304,11 @@ private fun SettingsOverview(
                     title = stringResource(R.string.library_theme),
                     description = stringResource(settings.theme.label()),
                     onClick = { dialog = ChoiceDialog.THEME },
+                )
+                HorizontalDivider()
+                SettingRow(
+                    title = stringResource(R.string.library_launcher_icon),
+                    onClick = onAppIcon,
                 )
                 if (Build.VERSION.SDK_INT >= 33) {
                     HorizontalDivider()

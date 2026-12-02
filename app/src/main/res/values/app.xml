@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">RCM Player</string>
-    <color name="rcm_icon_background">#101010</color>
+    <color name="rcm_icon_background">#0F0F0F</color>
+    <color name="rcm_impact_icon_background">#F70047</color>
 </resources>

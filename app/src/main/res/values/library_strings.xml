@@ -138,4 +138,8 @@
         <item quantity="one">%1$d vídeo</item>
         <item quantity="other">%1$d vídeos</item>
     </plurals>
+    <string name="library_launcher_icon">Ícone do aplicativo</string>
+    <string name="library_launcher_styles">Estilos RcM</string>
+    <string name="library_launcher_icon_help">Escolha o ícone que aparece na gaveta de apps. O tema interno tem sua própria configuração. Se o atalho da tela inicial desaparecer, adicione-o novamente pela gaveta.</string>
+    <string name="library_launcher_icon_error">O Android não conseguiu trocar o ícone. Tente novamente.</string>
 </resources>

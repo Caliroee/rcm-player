@@ -102,6 +102,7 @@ private enum class LibraryPage(val title: Int) {
     BROWSE(R.string.library_brand),
     SEARCH(R.string.library_search),
     SETTINGS(R.string.library_settings),
+    APP_ICON(R.string.library_launcher_icon),
     DEFAULT_PLAYER(R.string.library_default_player),
     ABOUT(R.string.library_about),
     LICENSES(R.string.library_licenses),
@@ -172,7 +173,7 @@ internal fun LibraryScreen(
     fun goBack() {
         when (page) {
             LibraryPage.LICENSES -> page = LibraryPage.ABOUT
-            LibraryPage.DEFAULT_PLAYER, LibraryPage.ABOUT, LibraryPage.MONITORED_FOLDERS,
+            LibraryPage.DEFAULT_PLAYER, LibraryPage.APP_ICON, LibraryPage.ABOUT, LibraryPage.MONITORED_FOLDERS,
             LibraryPage.FILTERS, LibraryPage.FILTERED_VIDEOS -> page = LibraryPage.SETTINGS
             LibraryPage.SETTINGS, LibraryPage.SEARCH -> page = LibraryPage.BROWSE
             LibraryPage.BROWSE -> folder = null
@@ -365,6 +366,7 @@ internal fun LibraryScreen(
                         model = model,
                         page = when (page) {
                             LibraryPage.DEFAULT_PLAYER -> SettingsSection.DEFAULT_PLAYER
+                            LibraryPage.APP_ICON -> SettingsSection.APP_ICON
                             LibraryPage.ABOUT -> SettingsSection.ABOUT
                             LibraryPage.LICENSES -> SettingsSection.LICENSES
                             else -> SettingsSection.OVERVIEW
@@ -379,6 +381,7 @@ internal fun LibraryScreen(
                             model.refresh()
                         },
                         onDefaultApps = { page = LibraryPage.DEFAULT_PLAYER },
+                        onAppIcon = { page = LibraryPage.APP_ICON },
                         onAbout = { page = LibraryPage.ABOUT },
                         onLicenses = { page = LibraryPage.LICENSES },
                         onMonitoredFolders = { page = LibraryPage.MONITORED_FOLDERS },
