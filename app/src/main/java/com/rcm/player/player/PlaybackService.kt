@@ -45,8 +45,9 @@ import kotlinx.coroutines.withContext
 class PlaybackService : MediaSessionService() {
     private val app by lazy { application as RcmApplication }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private lateinit var player: ExoPlayer
-    private lateinit var session: MediaSession
+    private var engine: PlaybackEngine? = null
+    private val player get() = checkNotNull(engine).player
+    private val session get() = checkNotNull(engine).session
     private var activeId: String? = null
     private var activeHistoryRevision = 0L
     private var activeChoices = VideoChoices()
@@ -74,20 +75,23 @@ class PlaybackService : MediaSessionService() {
 
     @Volatile
     private var softwareDecoderPreferred = false
+    @Volatile
+    private var retryWithSoftware = false
 
     override fun onCreate() {
         super.onCreate()
+        val context = applicationContext
         val codecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
             MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling).sortedBy {
-                if (softwareDecoderPreferred) !it.softwareOnly else !it.hardwareAccelerated
+                if (softwareDecoderPreferred || retryWithSoftware) !it.softwareOnly else !it.hardwareAccelerated
             }
         }
-        val renderers = SubtitleRenderersFactory(this) { subtitleDelayMs }
+        val renderers = SubtitleRenderersFactory(context) { subtitleDelayMs }
             .setMediaCodecSelector(codecSelector)
             .setEnableDecoderFallback(true)
-        val localData = DefaultDataSource.Factory(this)
+        val localData = DefaultDataSource.Factory(context)
         val playableData = DataSource.Factory { LocalPlaybackDataSource(localData.createDataSource()) }
-        player = ExoPlayer.Builder(this, renderers)
+        val player = ExoPlayer.Builder(context, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(playableData))
             .setLoadControl(LocalLoadControl(app.performance.state))
             .setAudioAttributes(
@@ -95,18 +99,21 @@ class PlaybackService : MediaSessionService() {
                 true,
             )
             .setHandleAudioBecomingNoisy(true)
+            .setSeekBackIncrementMs(10_000L)
+            .setSeekForwardIncrementMs(10_000L)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
-        player.addListener(playbackListener)
-        player.addAnalyticsListener(audioSessionListener)
         val sessionActivity = PendingIntent.getActivity(
-            this, 0, PlayerActivity.resumeIntent(this), PendingIntent.FLAG_IMMUTABLE,
+            context, 0, PlayerActivity.resumeIntent(context), PendingIntent.FLAG_IMMUTABLE,
         )
-        session = MediaSession.Builder(this, player)
+        val session = MediaSession.Builder(context, player)
             .setSessionActivity(sessionActivity)
             .setCallback(sessionCallback)
             .build()
+        engine = PlaybackEngine(player, session)
+        player.addListener(playbackListener)
+        player.addAnalyticsListener(audioSessionListener)
         scope.launch {
             app.settingsRepository.settings.collect { updated ->
                 preferences = updated
@@ -127,22 +134,23 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = engine?.session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         closePlayback()
-        stopSelf()
     }
 
     override fun onDestroy() {
         saveCurrentProgress()
         segmentEndMessage?.cancel()
+        segmentEndMessage = null
         scope.cancel()
         player.removeListener(playbackListener)
         player.removeAnalyticsListener(audioSessionListener)
         volumeBoost.release()
         session.release()
         player.release()
+        engine = null
         super.onDestroy()
     }
 
@@ -154,6 +162,7 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId
             if (id == activeId) return
+            retryWithSoftware = false
             if (segment != null) updateSegment(null)
             activeId = id
             // Só uma nova reprodução pode voltar a preencher o histórico após a limpeza.
@@ -254,6 +263,8 @@ class PlaybackService : MediaSessionService() {
                     Player.COMMAND_PLAY_PAUSE,
                     Player.COMMAND_STOP,
                     Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_BACK,
+                    Player.COMMAND_SEEK_FORWARD,
                     Player.COMMAND_SEEK_TO_NEXT,
                     Player.COMMAND_SEEK_TO_PREVIOUS,
                     Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
@@ -290,7 +301,7 @@ class PlaybackService : MediaSessionService() {
                 return Futures.immediateFuture(SessionResult(result))
             }
             if (args.getBoolean(RetrySoftwareKey)) {
-                softwareDecoderPreferred = true
+                retryWithSoftware = true
                 player.stop()
                 player.prepare()
                 player.play()
@@ -389,6 +400,7 @@ class PlaybackService : MediaSessionService() {
         volumeBoost.release()
         player.clearMediaItems()
         publishPlaybackAdjustments()
+        stopSelf()
     }
 
     private fun enforceBackgroundPreference() {
@@ -461,6 +473,8 @@ class PlaybackService : MediaSessionService() {
             return upstream.open(dataSpec)
         }
     }
+
+    private data class PlaybackEngine(val player: ExoPlayer, val session: MediaSession)
 
     private data class VideoChoices(val audio: String? = null, val text: String? = null, val aspect: String? = null) {
         companion object {

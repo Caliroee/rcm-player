@@ -60,6 +60,7 @@ internal fun PlayerMenu(
     onAddToQueue: () -> Unit,
     onSegment: (SegmentAction) -> Unit,
     onAdjustment: (PlaybackAdjustment, Int) -> Unit,
+    onSaveFrame: () -> Unit,
     onAutoAdvance: (Boolean) -> Unit,
     onSpeed: (Float) -> Unit,
     onRepeat: (Int, Boolean) -> Unit,
@@ -95,6 +96,9 @@ internal fun PlayerMenu(
                         MenuRow(R.string.player_subtitles) { onShow(PlayerPanel.SUBTITLES) }
                         MenuRow(R.string.player_segment) { onShow(PlayerPanel.SEGMENT) }
                         MenuRow(R.string.player_queue) { onShow(PlayerPanel.QUEUE) }
+                        if (state.videoSize.width > 0) {
+                            MenuRow(R.string.player_capture_frame) { onDismiss(); onSaveFrame() }
+                        }
                         MenuRow(R.string.player_speed) { onShow(PlayerPanel.SPEED) }
                         MenuRow(R.string.player_aspect) { onShow(PlayerPanel.ASPECT) }
                         MenuRow(R.string.player_modes) { onShow(PlayerPanel.MODES) }
@@ -266,7 +270,7 @@ private fun TrackOptions(state: PlayerUiState, type: Int, onDismiss: () -> Unit,
 }
 
 @Composable
-private fun PlayerDetails(state: PlayerUiState) {
+internal fun PlayerDetails(state: PlayerUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         state.title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
         if (state.duration > 0) Text(stringResource(R.string.player_details_duration, clockTime(state.duration)))

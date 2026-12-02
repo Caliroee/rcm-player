@@ -2,6 +2,7 @@ package com.rcm.player.player
 
 import android.app.KeyguardManager
 import android.app.PictureInPictureUiState
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -14,6 +15,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.Trace
+import android.view.KeyEvent
+import android.view.SurfaceView
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -32,6 +35,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.withResumed
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -46,9 +50,13 @@ import com.rcm.player.RcmApplication
 import com.rcm.player.data.VideoItem
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.ui.RcmTheme
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -80,6 +88,32 @@ class PlayerActivity : ComponentActivity() {
     private var resumeAfterQueuePicker = false
     private var keepExistingQueue = false
     private var awaitingTracedFrame = false
+    private var videoSurface: SurfaceView? = null
+    private var frameJob: Job? = null
+    private var pendingFrame: String? = null
+
+    private val saveFrame = registerForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val name = pendingFrame ?: return@registerForActivityResult
+        pendingFrame = null
+        updatePictureInPicture()
+        val file = File(cacheDir, name)
+        frameJob = lifecycleScope.launch {
+            val saved = try {
+                uri != null && withContext(Dispatchers.IO) {
+                    file.inputStream().use { input ->
+                        contentResolver.openOutputStream(uri)?.use { output -> input.copyTo(output) } != null
+                    }
+                }
+            } catch (_: IOException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+            }
+            if (uri != null) announceFrame(if (saved) R.string.player_frame_saved else R.string.player_frame_save_failed)
+        }
+    }
 
     private val chooseSubtitle = registerForActivityResult(object : ActivityResultContracts.OpenDocument() {
         override fun createIntent(context: Context, input: Array<String>): Intent =
@@ -143,6 +177,8 @@ class PlayerActivity : ComponentActivity() {
         subtitleRequestId = savedInstanceState?.getString(SubtitleRequestKey)
         resumeAfterSubtitlePicker = savedInstanceState?.getBoolean(ResumePickerKey) == true
         queueRequestId = savedInstanceState?.getString(QueueRequestKey)
+        pendingFrame = savedInstanceState?.getString(PendingFrameKey)
+            ?.takeIf { it.matches(Regex("rcm-frame-[0-9a-f-]{36}\\.png")) }
         resumeAfterQueuePicker = savedInstanceState?.getBoolean(ResumeQueuePickerKey) == true
         autoAdvance = savedInstanceState?.getBoolean(AdvanceStateKey, true) ?: true
         orientation = savedInstanceState?.getString(OrientationStateKey)?.let(VideoOrientation::fromKey) ?: VideoOrientation.AUTO
@@ -174,6 +210,9 @@ class PlayerActivity : ComponentActivity() {
                     onSegment = ::changeSegment,
                     onAdjustment = ::changeAdjustment,
                     onRetry = ::retry,
+                    onOpenOtherPlayer = ::openOtherPlayer,
+                    onSaveFrame = ::exportFrame,
+                    onVideoSurfaceChanged = { videoSurface = it },
                     onControlsVisible = ::setSystemBarsVisible,
                     onPictureInPicture = ::enterPictureInPicture,
                     onVideoBoundsChanged = ::updateVideoBounds,
@@ -206,6 +245,7 @@ class PlayerActivity : ComponentActivity() {
         outState.putBoolean(ResumePickerKey, resumeAfterSubtitlePicker)
         outState.putString(QueueRequestKey, queueRequestId)
         outState.putBoolean(ResumeQueuePickerKey, resumeAfterQueuePicker)
+        outState.putString(PendingFrameKey, pendingFrame)
         outState.putBoolean(AdvanceStateKey, autoAdvance)
         outState.putString(OrientationStateKey, orientation.name)
         super.onSaveInstanceState(outState)
@@ -252,8 +292,30 @@ class PlayerActivity : ComponentActivity() {
         controller?.removeListener(playerEvents)
         pictureInPicture.unregister()
         connection?.let(MediaController::releaseFuture)
+        connection = null
         controller = null
+        videoSurface = null
         super.onDestroy()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val player = controller?.takeIf { !loading && openFailure == 0 && it.playerError == null }
+            ?: return super.dispatchKeyEvent(event)
+        if (isInPictureInPictureMode || !event.hasNoModifiers()) return super.dispatchKeyEvent(event)
+        val command = when (event.keyCode) {
+            KeyEvent.KEYCODE_K, KeyEvent.KEYCODE_SPACE -> Player.COMMAND_PLAY_PAUSE
+            KeyEvent.KEYCODE_J, KeyEvent.KEYCODE_L -> Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
+            else -> return super.dispatchKeyEvent(event)
+        }
+        if (!player.isCommandAvailable(command)) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_J -> player.seekRelative(-settings.seekSeconds * 1_000L)
+                KeyEvent.KEYCODE_L -> player.seekRelative(settings.seekSeconds * 1_000L)
+                else -> if (player.playWhenReady) player.pause() else player.play()
+            }
+        }
+        return true
     }
 
     override fun onUserLeaveHint() {
@@ -437,7 +499,6 @@ class PlayerActivity : ComponentActivity() {
             connect()
         } else if (openFailure != 0) open(player)
         else if (software) {
-            lifecycleScope.launch { app.settingsRepository.update { it.copy(preferSoftwareDecoder = true) } }
             player.sendCustomCommand(PlaybackService.ConfigurePlayback, Bundle().apply {
                 putBoolean(PlaybackService.RetrySoftwareKey, true)
             })
@@ -445,6 +506,81 @@ class PlayerActivity : ComponentActivity() {
             player.prepare()
             player.play()
         }
+    }
+
+    private fun openOtherPlayer() {
+        val item = controller?.currentMediaItem
+        val source = if (item == null) {
+            intent.data
+        } else {
+            item.requestMetadata.mediaUri?.takeIf { it.scheme == "content" } ?: Uri.parse(item.mediaId)
+        }
+        val uri = source?.takeIf { it.scheme == "content" }?.let(::localPlaybackUri)
+        if (uri == null) {
+            Toast.makeText(this, R.string.player_open_other_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*").apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newRawUri(null, uri)
+        }
+        val chooser = Intent.createChooser(view, getString(R.string.player_open_other)).apply {
+            putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(
+                ComponentName(this@PlayerActivity, PlayerActivity::class.java),
+                ComponentName("com.rcm.player", PlayerActivity::class.java.name),
+                ComponentName("com.rcm.player.debug", PlayerActivity::class.java.name),
+            ))
+        }
+        try {
+            startActivity(chooser)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.player_open_other_unavailable, Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.player_open_other_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun exportFrame() {
+        if (frameJob?.isActive == true || pendingFrame != null) return
+        val surface = videoSurface ?: return announceFrame(R.string.player_frame_capture_failed)
+        val id = controller?.currentMediaItem?.mediaId ?: return
+        val file = File(cacheDir, "rcm-frame-${UUID.randomUUID()}.png")
+        frameJob = lifecycleScope.launch {
+            var pickerOpened = false
+            try {
+                val bitmap = captureVideoFrame(surface) ?: return@launch announceFrame(R.string.player_frame_capture_failed)
+                try {
+                    withContext(Dispatchers.IO) {
+                        file.outputStream().use { output ->
+                            if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
+                                throw IOException()
+                            }
+                        }
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || controller?.currentMediaItem?.mediaId != id) return@launch
+                pendingFrame = file.name
+                controller?.pause()
+                updatePictureInPicture()
+                saveFrame.launch("RCM-${System.currentTimeMillis()}.png")
+                pickerOpened = true
+            } catch (_: IOException) {
+                announceFrame(R.string.player_frame_save_failed)
+            } catch (_: ActivityNotFoundException) {
+                announceFrame(R.string.player_frame_save_failed)
+            } finally {
+                if (!pickerOpened) {
+                    pendingFrame = null
+                    withContext(NonCancellable + Dispatchers.IO) { file.delete() }
+                }
+            }
+        }
+    }
+
+    private fun announceFrame(@StringRes message: Int) {
+        if (!isFinishing && !isDestroyed) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun changeAspect(value: VideoAspect) {
@@ -598,7 +734,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun canAutoEnterPictureInPicture(): Boolean =
         started && !isFinishing && !isInPictureInPictureMode && settings.autoPictureInPicture &&
-            subtitleRequestId == null && queueRequestId == null && !loading && openFailure == 0 &&
+            subtitleRequestId == null && queueRequestId == null && pendingFrame == null && !loading && openFailure == 0 &&
             controller?.let(pictureInPicture::canAutoEnter) == true
 
     private fun updatePictureInPicture() = pictureInPicture.update(canAutoEnterPictureInPicture())
@@ -649,6 +785,7 @@ class PlayerActivity : ComponentActivity() {
         private const val ResumePickerKey = "resume_after_subtitle_picker"
         private const val QueueRequestKey = "queue_request"
         private const val ResumeQueuePickerKey = "resume_after_queue_picker"
+        private const val PendingFrameKey = "pending_frame"
         internal const val ResumePlaybackAction = "com.rcm.player.RESUME_PLAYBACK"
 
         fun intent(context: Context, uri: Uri): Intent =

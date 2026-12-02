@@ -5,12 +5,15 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
+import android.view.SurfaceView
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +32,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -178,6 +182,9 @@ internal fun PlayerScreen(
     onSegment: (SegmentAction) -> Unit,
     onAdjustment: (PlaybackAdjustment, Int) -> Unit,
     onRetry: (Boolean) -> Unit,
+    onOpenOtherPlayer: () -> Unit,
+    onSaveFrame: () -> Unit,
+    onVideoSurfaceChanged: (SurfaceView?) -> Unit,
     onControlsVisible: (Boolean) -> Unit,
     onPictureInPicture: () -> Unit,
     onVideoBoundsChanged: (Rect?) -> Unit,
@@ -193,7 +200,7 @@ internal fun PlayerScreen(
     val scrubbing = scrubPosition != null
     var sleepAt by rememberSaveable { mutableLongStateOf(0L) }
     val failure = state.failure
-    val error = if (openFailure != 0) openFailure else failure?.let(::playbackErrorLabel) ?: 0
+    val error = if (openFailure != 0) openFailure else failure?.let { playbackErrorLabel(it.errorCode) } ?: 0
     val activity = LocalContext.current as? Activity
 
     DisposableEffect(controller) {
@@ -252,6 +259,7 @@ internal fun PlayerScreen(
                 if (pipUiHidden) 1f else zoom,
                 settings,
                 onVideoBoundsChanged,
+                onVideoSurfaceChanged,
             )
         }
         if (pipUiHidden) return@Box
@@ -272,7 +280,10 @@ internal fun PlayerScreen(
         }
 
         if (error != 0) {
-            PlayerError(error, failure, settings.preferSoftwareDecoder, onRetry, onClose, Modifier.align(Alignment.Center))
+            PlayerError(
+                error, state, settings.preferSoftwareDecoder, onRetry, onOpenOtherPlayer, onClose,
+                Modifier.align(Alignment.Center),
+            )
         } else {
             if ((loading || state.buffering) && !policy.reduceAnimations) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center), color = playerAccent)
@@ -374,6 +385,7 @@ internal fun PlayerScreen(
                 onAddToQueue = onAddToQueue,
                 onSegment = onSegment,
                 onAdjustment = onAdjustment,
+                onSaveFrame = onSaveFrame,
                 onAutoAdvance = onAutoAdvance,
                 onSpeed = { controller.setPlaybackSpeed(it) },
                 onRepeat = { repeat, shuffle -> controller.repeatMode = repeat; controller.shuffleModeEnabled = shuffle },
@@ -392,9 +404,18 @@ private fun VideoSurface(
     zoom: Float,
     settings: AppSettings,
     onVideoBoundsChanged: (Rect?) -> Unit,
+    onVideoSurfaceChanged: (SurfaceView?) -> Unit,
 ) {
     val density = LocalDensity.current
     val reportVideoBounds by rememberUpdatedState(onVideoBoundsChanged)
+    val reportSurface by rememberUpdatedState(onVideoSurfaceChanged)
+    val boundsListener = remember {
+        View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            val source = (view as? PlayerView)?.videoSurfaceView ?: view
+            val bounds = Rect()
+            reportVideoBounds(bounds.takeIf { source.getGlobalVisibleRect(it) })
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val frameRatio = when (aspect) {
             VideoAspect.WIDE -> 16f / 9f
@@ -422,16 +443,16 @@ private fun VideoSurface(
                 useController = false
                 setShutterBackgroundColor(AndroidColor.BLACK)
                 setEnableComposeSurfaceSyncWorkaround(true)
-                val boundsListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                    val bounds = Rect()
-                    reportVideoBounds(bounds.takeIf { videoSurfaceView?.getGlobalVisibleRect(it) == true })
-                }
                 addOnLayoutChangeListener(boundsListener)
                 videoSurfaceView?.addOnLayoutChangeListener(boundsListener)
+                reportSurface(videoSurfaceView as? SurfaceView)
             } },
             onReset = null,
             onRelease = {
                 it.player = null
+                it.removeOnLayoutChangeListener(boundsListener)
+                it.videoSurfaceView?.removeOnLayoutChangeListener(boundsListener)
+                reportSurface(null)
                 reportVideoBounds(null)
             },
             update = { view ->
@@ -638,9 +659,19 @@ private fun rememberTouchExploration(context: android.content.Context): Boolean 
 }
 
 @Composable
-private fun PlayerError(@StringRes message: Int, failure: PlaybackException?, preferSoftware: Boolean, onRetry: (Boolean) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+private fun PlayerError(
+    @StringRes message: Int,
+    state: PlayerUiState,
+    preferSoftware: Boolean,
+    onRetry: (Boolean) -> Unit,
+    onOpenOtherPlayer: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    val failure = state.failure
+    var showDetails by rememberSaveable(failure?.errorCode) { mutableStateOf(false) }
     Column(
-        modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp),
+        modifier.windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -649,23 +680,35 @@ private fun PlayerError(@StringRes message: Int, failure: PlaybackException?, pr
         if (failure != null || message != R.string.player_invalid_video) {
             Button(onClick = { onRetry(false) }) { Text(stringResource(R.string.player_try_again)) }
         }
-        if (message == R.string.player_codec_error && !preferSoftware) {
-            TextButton(onClick = { onRetry(true) }) { Text(stringResource(R.string.player_try_software), color = playerAccent) }
+        FlowRow(horizontalArrangement = Arrangement.Center) {
+            val decoderIssue = message == R.string.player_codec_error || message == R.string.player_codec_unsupported
+            if (decoderIssue && !preferSoftware) {
+                TextButton(onClick = { onRetry(true) }) { Text(stringResource(R.string.player_try_software), color = playerAccent) }
+            }
+            if (failure != null || message == R.string.player_file_unreadable) {
+                TextButton(onClick = onOpenOtherPlayer) { Text(stringResource(R.string.player_open_other), color = Color.White) }
+            }
+            if (failure != null) {
+                TextButton(onClick = { showDetails = true }) { Text(stringResource(R.string.player_details), color = Color.White) }
+            }
+            TextButton(onClick = onClose) { Text(stringResource(R.string.player_back), color = Color.White) }
         }
-        TextButton(onClick = onClose) { Text(stringResource(R.string.player_back), color = Color.White) }
     }
-}
-
-private fun playbackErrorLabel(exception: PlaybackException) = when (exception.errorCode) {
-    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-    PlaybackException.ERROR_CODE_DECODING_FAILED,
-    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
-    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES -> R.string.player_codec_error
-    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-    PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> R.string.player_file_unreadable
-    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> R.string.player_container_error
-    else -> R.string.player_playback_error
+    if (showDetails && failure != null) {
+        AlertDialog(
+            onDismissRequest = { showDetails = false },
+            title = { Text(stringResource(R.string.player_details)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(failure.errorCodeName, style = MaterialTheme.typography.bodyMedium)
+                    PlayerDetails(state)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDetails = false }) { Text(stringResource(R.string.player_close)) }
+            },
+        )
+    }
 }
 
 internal fun Player.seekRelative(distance: Long) {

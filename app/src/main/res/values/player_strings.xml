@@ -99,4 +99,12 @@
     <string name="player_volume_boost_select_audio">Selecione uma faixa de áudio para usar o reforço.</string>
     <string name="player_volume_boost_unavailable">O reforço de volume está indisponível nesta saída de áudio.</string>
     <string name="player_volume_boost_value">%1$d%%</string>
+    <string name="player_codec_unsupported">O aparelho não consegue decodificar esta faixa com os codecs disponíveis. Tente a opção por software ou abra o arquivo em outro player.</string>
+    <string name="player_audio_output_error">A saída de áudio não aceitou a faixa. Tente trocar a saída de som ou abrir o vídeo em outro player.</string>
+    <string name="player_open_other">Abrir em outro app</string>
+    <string name="player_open_other_unavailable">O Android não conseguiu compartilhar este vídeo com outro player. Abra o arquivo diretamente pelo app de destino.</string>
+    <string name="player_capture_frame">Salvar quadro</string>
+    <string name="player_frame_saved">Quadro salvo como PNG.</string>
+    <string name="player_frame_capture_failed">Não consegui capturar o quadro. Aguarde o vídeo aparecer e tente novamente.</string>
+    <string name="player_frame_save_failed">Não consegui salvar o quadro no local selecionado.</string>
 </resources>

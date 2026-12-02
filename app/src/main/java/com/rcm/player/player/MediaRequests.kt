@@ -87,6 +87,7 @@ internal fun mediaItem(uri: Uri, id: String, title: String?, subtitles: List<Med
     MediaItem.Builder()
         .setUri(uri)
         .setMediaId(id)
+        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
         .setSubtitleConfigurations(subtitles)
         .build()
