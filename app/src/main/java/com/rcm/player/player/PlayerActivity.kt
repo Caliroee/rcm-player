@@ -3,6 +3,7 @@ package com.rcm.player.player
 import android.app.KeyguardManager
 import android.app.PictureInPictureUiState
 import android.content.ComponentName
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -38,9 +39,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.ListenableFuture
 import com.rcm.player.R
 import com.rcm.player.RcmApplication
+import com.rcm.player.data.VideoItem
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.ui.RcmTheme
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +65,7 @@ class PlayerActivity : ComponentActivity() {
     private var autoAdvance by mutableStateOf(true)
     private var loading by mutableStateOf(true)
     private var openFailure by mutableIntStateOf(0)
+    private var segment by mutableStateOf<PlaybackSegment?>(null)
     private var pipUiHidden by mutableStateOf(false)
     private var pipWasVisible = false
     private var started = false
@@ -71,6 +75,8 @@ class PlayerActivity : ComponentActivity() {
     private var restoreAspect: Job? = null
     private var subtitleRequestId: String? = null
     private var resumeAfterSubtitlePicker = false
+    private var queueRequestId: String? = null
+    private var resumeAfterQueuePicker = false
     private var keepExistingQueue = false
     private var awaitingTracedFrame = false
 
@@ -104,6 +110,28 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private val chooseQueueVideos = registerForActivityResult(object : ActivityResultContracts.OpenMultipleDocuments() {
+        override fun createIntent(context: Context, input: Array<String>): Intent =
+            super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+    }) { uris ->
+        val expectedId = queueRequestId ?: return@registerForActivityResult
+        val resume = resumeAfterQueuePicker
+        queueRequestId = null
+        resumeAfterQueuePicker = false
+        updatePictureInPicture()
+        lifecycleScope.launch {
+            val chosen = withContext(Dispatchers.IO) { uris.distinct().mapNotNull { resolveItem(it)?.item } }
+            lifecycle.withResumed {
+                val player = controller?.takeIf { it.currentMediaItem?.mediaId == expectedId } ?: return@withResumed
+                val ids = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).mediaId }
+                val additions = chosen.filter { ids.add(it.mediaId) }
+                if (additions.isNotEmpty()) player.addMediaItems(additions)
+                else if (uris.isNotEmpty()) Toast.makeText(this@PlayerActivity, R.string.player_queue_no_additions, Toast.LENGTH_SHORT).show()
+                if (resume) player.play()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         keepExistingQueue = savedInstanceState?.getBoolean(ExistingQueueKey) == true
@@ -113,6 +141,8 @@ class PlayerActivity : ComponentActivity() {
         }
         subtitleRequestId = savedInstanceState?.getString(SubtitleRequestKey)
         resumeAfterSubtitlePicker = savedInstanceState?.getBoolean(ResumePickerKey) == true
+        queueRequestId = savedInstanceState?.getString(QueueRequestKey)
+        resumeAfterQueuePicker = savedInstanceState?.getBoolean(ResumeQueuePickerKey) == true
         autoAdvance = savedInstanceState?.getBoolean(AdvanceStateKey, true) ?: true
         orientation = savedInstanceState?.getString(OrientationStateKey)?.let(VideoOrientation::fromKey) ?: VideoOrientation.AUTO
         pipWasVisible = isInPictureInPictureMode
@@ -131,12 +161,15 @@ class PlayerActivity : ComponentActivity() {
                     openFailure = openFailure,
                     pipSupported = pictureInPicture.supported,
                     pipUiHidden = pipUiHidden,
+                    segment = segment,
                     onClose = ::finish,
                     onAspect = ::changeAspect,
                     onOrientation = ::changeOrientation,
                     onAutoAdvance = ::changeAutoAdvance,
                     onTrack = ::changeTrack,
                     onChooseSubtitle = ::openSubtitlePicker,
+                    onAddToQueue = ::openQueuePicker,
+                    onSegment = ::changeSegment,
                     onRetry = ::retry,
                     onControlsVisible = ::setSystemBarsVisible,
                     onPictureInPicture = ::enterPictureInPicture,
@@ -157,6 +190,7 @@ class PlayerActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme !in PlaybackService.LocalSchemes) return
         setIntent(intent)
+        queueRequestId = null
         keepExistingQueue = false
         tracePlaybackRequest()
         prepareQueue()
@@ -167,6 +201,8 @@ class PlayerActivity : ComponentActivity() {
         outState.putBoolean(ExistingQueueKey, controller?.currentMediaItem != null && !loading && openFailure == 0)
         outState.putString(SubtitleRequestKey, subtitleRequestId)
         outState.putBoolean(ResumePickerKey, resumeAfterSubtitlePicker)
+        outState.putString(QueueRequestKey, queueRequestId)
+        outState.putBoolean(ResumeQueuePickerKey, resumeAfterQueuePicker)
         outState.putBoolean(AdvanceStateKey, autoAdvance)
         outState.putString(OrientationStateKey, orientation.name)
         super.onSaveInstanceState(outState)
@@ -267,6 +303,10 @@ class PlayerActivity : ComponentActivity() {
     private fun connect() {
         val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, sessionToken).setListener(object : MediaController.Listener {
+            override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                if (this@PlayerActivity.controller === controller) segment = readSegment(extras)
+            }
+
             override fun onDisconnected(controller: MediaController) {
                 if (this@PlayerActivity.controller === controller) {
                     controller.removeListener(playerEvents)
@@ -284,6 +324,7 @@ class PlayerActivity : ComponentActivity() {
                 return@addListener
             }
             controller = resolved
+            segment = readSegment(resolved.sessionExtras)
             resolved.addListener(playerEvents)
             setVideoOutputAvailable(started || isInPictureInPictureMode)
             if ((keepExistingQueue || intent.action == ResumePlaybackAction) && resolved.currentMediaItem != null) {
@@ -339,7 +380,7 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun resolveQueue(uri: Uri, preferences: AppSettings): PlaybackQueue? {
+    private suspend fun resolveItem(uri: Uri): PreparedVideo? {
         val incoming = localPlaybackUri(uri) ?: return null
         val catalog = app.videoRepository.findByUri(incoming)
         val available = when {
@@ -357,6 +398,13 @@ class PlayerActivity : ComponentActivity() {
             ?.configuration(manual = true)
         val subtitles = adjacent.forVideo(title).map { it.configuration() } + listOfNotNull(manual)
         val selected = mediaItem(available, knownId, title, subtitles)
+        val position = saved?.positionMs?.takeIf { it > 0L && (saved.durationMs <= 0 || it + 1_500L < saved.durationMs) } ?: C.TIME_UNSET
+        return PreparedVideo(selected, catalog, adjacent, position)
+    }
+
+    private suspend fun resolveQueue(uri: Uri, preferences: AppSettings): PlaybackQueue? {
+        val (selected, catalog, adjacent, position) = resolveItem(uri) ?: return null
+        val knownId = selected.mediaId
         val folder = catalog?.let { app.videoRepository.playlist(it, preferences.sort, preferences.ascending) }.orEmpty()
         val selectedIndex = folder.indexOfFirst { it.uri == knownId }
         val items = if (selectedIndex < 0) listOf(selected) else folder.map { other ->
@@ -367,9 +415,15 @@ class PlayerActivity : ComponentActivity() {
                 adjacent.forVideo(other.name).map { it.configuration() },
             )
         }
-        val position = saved?.positionMs?.takeIf { it > 0L && (saved.durationMs <= 0 || it + 1_500L < saved.durationMs) } ?: C.TIME_UNSET
         return PlaybackQueue(items, selectedIndex.coerceAtLeast(0), position)
     }
+
+    private data class PreparedVideo(
+        val item: MediaItem,
+        val catalog: VideoItem?,
+        val adjacent: Map<String, List<ExternalSubtitle>>,
+        val resumePosition: Long,
+    )
 
     private fun retry(software: Boolean) {
         val player = controller
@@ -445,6 +499,45 @@ class PlayerActivity : ComponentActivity() {
         chooseSubtitle.launch(arrayOf("*/*"))
     }
 
+    private fun openQueuePicker() {
+        val player = controller ?: return
+        queueRequestId = player.currentMediaItem?.mediaId ?: return
+        resumeAfterQueuePicker = player.playWhenReady
+        player.pause()
+        updatePictureInPicture()
+        try {
+            chooseQueueVideos.launch(arrayOf("video/*"))
+        } catch (_: ActivityNotFoundException) {
+            queueRequestId = null
+            if (resumeAfterQueuePicker) player.play()
+            resumeAfterQueuePicker = false
+            updatePictureInPicture()
+            Toast.makeText(this, R.string.library_file_picker_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun changeSegment(action: SegmentAction) {
+        val player = controller ?: return
+        val id = player.currentMediaItem?.mediaId ?: return
+        val result = player.sendCustomCommand(PlaybackService.ConfigurePlayback, Bundle().apply {
+            putString(PlaybackService.MediaKey, id)
+            putString(PlaybackService.SegmentActionKey, action.name)
+            putLong(PlaybackService.SegmentPositionKey, player.currentPosition)
+        })
+        result.addListener({
+            if (!isDestroyed && controller === player && player.currentMediaItem?.mediaId == id &&
+                runCatching { result.get().resultCode }.getOrNull() != SessionResult.RESULT_SUCCESS
+            ) Toast.makeText(this, R.string.player_segment_invalid, Toast.LENGTH_SHORT).show()
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun readSegment(extras: Bundle): PlaybackSegment? {
+        val id = extras.getString(PlaybackService.MediaKey) ?: return null
+        val start = extras.getLong(PlaybackService.SegmentStartKey, C.TIME_UNSET).takeIf { it >= 0 } ?: return null
+        val end = extras.getLong(PlaybackService.SegmentEndKey, C.TIME_UNSET).takeIf { it > start }
+        return PlaybackSegment(id, start, end)
+    }
+
     private suspend fun resumeAfterPicker(mediaId: String) = lifecycle.withResumed {
         controller?.takeIf { it.currentMediaItem?.mediaId == mediaId }?.play()
     }
@@ -477,7 +570,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun canAutoEnterPictureInPicture(): Boolean =
         started && !isFinishing && !isInPictureInPictureMode && settings.autoPictureInPicture &&
-            subtitleRequestId == null && !loading && openFailure == 0 &&
+            subtitleRequestId == null && queueRequestId == null && !loading && openFailure == 0 &&
             controller?.let(pictureInPicture::canAutoEnter) == true
 
     private fun updatePictureInPicture() = pictureInPicture.update(canAutoEnterPictureInPicture())
@@ -526,6 +619,8 @@ class PlayerActivity : ComponentActivity() {
         private const val OrientationStateKey = "video_orientation"
         private const val SubtitleRequestKey = "subtitle_request"
         private const val ResumePickerKey = "resume_after_subtitle_picker"
+        private const val QueueRequestKey = "queue_request"
+        private const val ResumeQueuePickerKey = "resume_after_queue_picker"
         internal const val ResumePlaybackAction = "com.rcm.player.RESUME_PLAYBACK"
 
         fun intent(context: Context, uri: Uri): Intent =

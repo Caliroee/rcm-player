@@ -10,6 +10,11 @@ Prévia assinada das etapas 5.1 a 5.3. [Baixar no GitHub](https://github.com/Cal
 - A aba **Favoritos** guarda os vídeos marcados pelo menu de cada item. **Recentes → Mais opções → Limpar histórico** remove o histórico e zera as posições salvas após confirmação. Favoritos e preferências de faixas ficam disponíveis. [Validação da 5.2](docs/TESTES.md#sub-etapa-52)
 - A biblioteca ganhou seleção múltipla, compartilhamento pelo Android, renomeação individual, lixeira ou exclusão confirmada conforme a fonte e detalhes de arquivo e faixas. [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
 
+### Após o APK da prévia · 5.4
+
+- O menu do player ganhou **Repetição A–B**, com pontos para repetir um trecho do vídeo, e **Fila de reprodução**, com adição de arquivos locais, escolha do vídeo, opção de tocar a seguir e remoção da fila.
+- Arrastar a barra de progresso mostra uma prévia do quadro quando o Android 8.1 ou posterior consegue extraí-lo. O perfil Econômico e a economia de bateria mantêm apenas a indicação de tempo. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
+
 ## 1.0.0
 
 **Versão assinada · Sub-etapa 4.5 concluída · 100% do escopo de aceite da v1**

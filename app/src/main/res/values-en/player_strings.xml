@@ -67,4 +67,23 @@
     <string name="player_try_again">Try again</string>
     <string name="player_try_software">Try software decoding</string>
     <string name="player_unlock">Unlock controls</string>
+    <string name="player_segment">A–B repeat</string>
+    <string name="player_segment_a">Point A: %1$s</string>
+    <string name="player_segment_b">Point B: %1$s</string>
+    <string name="player_segment_unset">Not set</string>
+    <string name="player_segment_mark_a">Set A</string>
+    <string name="player_segment_mark_b">Set B</string>
+    <string name="player_segment_clear">Clear loop</string>
+    <string name="player_segment_help">Set the start and end points to loop the segment. Seeking outside the segment turns off the loop.</string>
+    <string name="player_segment_invalid">Set B at least 0.25 s after A and before the end of the video.</string>
+    <string name="player_queue">Playback queue</string>
+    <string name="player_queue_add">Add videos</string>
+    <string name="player_queue_current">Current video</string>
+    <string name="player_queue_options">Options</string>
+    <string name="player_queue_actions">Queue options for %1$s</string>
+    <string name="player_queue_play_next">Play next</string>
+    <string name="player_queue_remove">Remove from queue</string>
+    <string name="player_queue_shuffle">Shuffle is on. The playback order may change.</string>
+    <string name="player_queue_no_additions">The selected videos are already in the queue or could not be opened.</string>
+    <string name="player_seek_preview">Frame preview</string>
 </resources>

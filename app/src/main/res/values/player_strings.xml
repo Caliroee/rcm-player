@@ -67,4 +67,23 @@
     <string name="player_try_again">Tentar novamente</string>
     <string name="player_try_software">Tentar decodificação por software</string>
     <string name="player_unlock">Desbloquear controles</string>
+    <string name="player_segment">Repetição A–B</string>
+    <string name="player_segment_a">Ponto A: %1$s</string>
+    <string name="player_segment_b">Ponto B: %1$s</string>
+    <string name="player_segment_unset">Não marcado</string>
+    <string name="player_segment_mark_a">Marcar A</string>
+    <string name="player_segment_mark_b">Marcar B</string>
+    <string name="player_segment_clear">Limpar trecho</string>
+    <string name="player_segment_help">Marque o início e o fim para repetir o trecho. Ao avançar para fora dele, a repetição é desativada.</string>
+    <string name="player_segment_invalid">Marque B pelo menos 0,25 s após A, antes do fim do vídeo.</string>
+    <string name="player_queue">Fila de reprodução</string>
+    <string name="player_queue_add">Adicionar vídeos</string>
+    <string name="player_queue_current">Vídeo atual</string>
+    <string name="player_queue_options">Opções</string>
+    <string name="player_queue_actions">Opções de %1$s na fila</string>
+    <string name="player_queue_play_next">Tocar a seguir</string>
+    <string name="player_queue_remove">Remover da fila</string>
+    <string name="player_queue_shuffle">O modo aleatório está ativo. A ordem de reprodução pode mudar.</string>
+    <string name="player_queue_no_additions">Os vídeos selecionados já estão na fila ou não puderam ser abertos.</string>
+    <string name="player_seek_preview">Prévia do quadro</string>
 </resources>

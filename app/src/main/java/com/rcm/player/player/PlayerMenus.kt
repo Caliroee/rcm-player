@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,18 +38,26 @@ internal fun PlayerMenu(
     aspect: VideoAspect,
     orientation: VideoOrientation,
     autoAdvance: Boolean,
+    segment: PlaybackSegment?,
     sleepAt: Long,
+    player: Player,
     onShow: (PlayerPanel) -> Unit,
     onDismiss: () -> Unit,
     onAspect: (VideoAspect) -> Unit,
     onOrientation: (VideoOrientation) -> Unit,
     onTrack: (Int, String?) -> Unit,
     onChooseSubtitle: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onSegment: (SegmentAction) -> Unit,
     onAutoAdvance: (Boolean) -> Unit,
     onSpeed: (Float) -> Unit,
     onRepeat: (Int, Boolean) -> Unit,
     onSleep: (Int) -> Unit,
 ) {
+    if (panel == PlayerPanel.QUEUE) {
+        PlayerQueueDialog(player, state, onAddToQueue, onDismiss)
+        return
+    }
     val title = when (panel) {
         PlayerPanel.MORE -> R.string.player_options
         PlayerPanel.AUDIO -> R.string.player_audio_tracks
@@ -59,6 +68,8 @@ internal fun PlayerMenu(
         PlayerPanel.ASPECT -> R.string.player_aspect
         PlayerPanel.SLEEP -> R.string.player_sleep
         PlayerPanel.DETAILS -> R.string.player_details
+        PlayerPanel.SEGMENT -> R.string.player_segment
+        PlayerPanel.QUEUE -> R.string.player_queue
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -69,6 +80,8 @@ internal fun PlayerMenu(
                     PlayerPanel.MORE -> {
                         MenuRow(R.string.player_audio_tracks) { onShow(PlayerPanel.AUDIO) }
                         MenuRow(R.string.player_subtitles) { onShow(PlayerPanel.SUBTITLES) }
+                        MenuRow(R.string.player_segment) { onShow(PlayerPanel.SEGMENT) }
+                        MenuRow(R.string.player_queue) { onShow(PlayerPanel.QUEUE) }
                         MenuRow(R.string.player_speed) { onShow(PlayerPanel.SPEED) }
                         MenuRow(R.string.player_aspect) { onShow(PlayerPanel.ASPECT) }
                         MenuRow(R.string.player_modes) { onShow(PlayerPanel.MODES) }
@@ -118,11 +131,36 @@ internal fun PlayerMenu(
                         }
                     }
                     PlayerPanel.DETAILS -> PlayerDetails(state)
+                    PlayerPanel.SEGMENT -> SegmentOptions(state.seekable, segment, onSegment)
+                    PlayerPanel.QUEUE -> Unit
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } },
     )
+}
+
+@Composable
+private fun SegmentOptions(seekable: Boolean, segment: PlaybackSegment?, onSegment: (SegmentAction) -> Unit) {
+    val unset = stringResource(R.string.player_segment_unset)
+    Text(stringResource(R.string.player_segment_a, segment?.let { clockTime(it.startMs) } ?: unset))
+    Text(stringResource(R.string.player_segment_b, segment?.endMs?.let(::clockTime) ?: unset))
+    Text(
+        stringResource(R.string.player_segment_help),
+        modifier = Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    FlowRow {
+        TextButton(enabled = seekable, onClick = { onSegment(SegmentAction.MARK_START) }) {
+            Text(stringResource(R.string.player_segment_mark_a))
+        }
+        TextButton(enabled = seekable && segment != null, onClick = { onSegment(SegmentAction.MARK_END) }) {
+            Text(stringResource(R.string.player_segment_mark_b))
+        }
+        TextButton(enabled = segment != null, onClick = { onSegment(SegmentAction.CLEAR) }) {
+            Text(stringResource(R.string.player_segment_clear))
+        }
+    }
 }
 
 private enum class PlayOrder(@StringRes val label: Int, val repeat: Int, val shuffle: Boolean = false) {

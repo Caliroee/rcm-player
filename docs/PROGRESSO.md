@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**Prévia assinada 1.1.0-dev · 5.3 concluída · v1.0.0 estável**
+**5.4 concluída · Prévia assinada até 5.3 · v1.0.0 estável (100%)**
 
 ## Feito
 
@@ -16,6 +16,7 @@
 - A biblioteca e a tela Sobre usam o logotipo correspondente ao tema. A 5.2 adicionou favoritos persistentes e limpeza de Recentes. O teste no emulador confirmou que o modo privado não grava novas entradas e que os favoritos permanecem após limpar o histórico e reiniciar. [Validação da 5.2](TESTES.md#sub-etapa-52)
 - A 5.3 adicionou seleção múltipla, compartilhamento, renomeação, lixeira e detalhes. Teste de MediaStore com clipes sintéticos na API 34 e detalhes H.264 no POCO. [Validação da 5.3](TESTES.md#sub-etapa-53)
 - A prévia assinada das etapas 5.1 a 5.3 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
+- A 5.4 adicionou repetição A–B, fila de reprodução e prévia na barra. Build debug verde, 3 testes focados e uma passada no POCO com os três controles. [Validação da 5.4](TESTES.md#sub-etapa-54)
 
 ## Falta
 
@@ -33,7 +34,7 @@
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **5.4**. Conferir os pontos de entrada de repetição A–B, fila e prévia de busca no player. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
+Após receber **continue**, iniciar apenas a **5.5**. Conferir o renderizador de legendas e a sessão de áudio do player para adicionar atraso de legenda e reforço de volume com aviso de distorção. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
 
 ## Ideias futuras
 

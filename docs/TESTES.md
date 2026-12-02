@@ -254,4 +254,10 @@ O fechamento do PiP no POCO ficou inconclusivo nesta passada. O fechamento foi o
 
 Na publicação da prévia `v1.1.0-dev`, o APK de 3.556.007 bytes passou na verificação de assinatura V2 e V3 com a mesma chave da v1.0.0. No Android 14 emulado, a prévia atualizou a v1.0.0, abriu a biblioteca com a nova aba Favoritos e reproduziu a amostra H.264. [APK e checksum da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
 
+## Sub-etapa 5.4
+
+- `assembleDebug` e os três testes de `PlaybackSegmentTest` passaram. Os casos cobrem a distância mínima de 250 ms, o limite da duração e a saída do trecho.
+- Na edição de teste do POCO, um clipe H.264 voltou ao ponto A de um trecho de cerca de três segundos. Pelo seletor do Android, um segundo clipe entrou na fila, iniciou a reprodução e o primeiro foi removido da fila. A prévia apareceu durante o arraste e sumiu ao soltar.
+- O log filtrado da edição debug ficou sem exceção fatal ou novo relatório do LeakCanary durante a passada. O comando **Tocar a seguir** com três ou mais vídeos e a prévia em outros codecs e perfis ficaram fora da checagem física.
+
 **— RcM**

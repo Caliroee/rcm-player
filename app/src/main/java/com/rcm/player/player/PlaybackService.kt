@@ -3,6 +3,7 @@ package com.rcm.player.player
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -18,6 +19,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.PlayerMessage
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -54,6 +56,9 @@ class PlaybackService : MediaSessionService() {
     private var preferences = AppSettings()
     private var choicesReady = false
     private var videoOutputAvailable = true
+    private var autoAdvance = true
+    private var segment: PlaybackSegment? = null
+    private var segmentEndMessage: PlayerMessage? = null
 
     @Volatile
     private var softwareDecoderPreferred = false
@@ -118,6 +123,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveCurrentProgress()
+        segmentEndMessage?.cancel()
         scope.cancel()
         player.removeListener(playbackListener)
         session.release()
@@ -133,6 +139,7 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId
             if (id == activeId) return
+            if (segment != null) updateSegment(null)
             activeId = id
             // Só uma nova reprodução pode voltar a preencher o histórico após a limpeza.
             activeHistoryRevision = app.videoRepository.playbackHistoryRevision
@@ -167,11 +174,21 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) hasPlayedItem = true else saveCurrentProgress()
+            if (isPlaying) hasPlayedItem = true
+            else if (segment?.endMs == null || !player.playWhenReady || player.playbackState != Player.STATE_BUFFERING) {
+                saveCurrentProgress()
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (playWhenReady) enforceBackgroundPreference()
+            else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                val loop = segment?.takeIf { it.endMs != null && it.mediaId == player.currentMediaItem?.mediaId }
+                if (loop != null) {
+                    player.seekTo(loop.startMs)
+                    player.play()
+                }
+            }
         }
 
         override fun onPositionDiscontinuity(
@@ -180,10 +197,15 @@ class PlaybackService : MediaSessionService() {
             reason: Int,
         ) {
             val oldId = oldPosition.mediaItem?.mediaId
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && oldId == newPosition.mediaItem?.mediaId &&
+                segment?.excludes(newPosition.positionMs) == true
+            ) updateSegment(null)
             if (oldId == activeId && oldId != newPosition.mediaItem?.mediaId && hasPlayedItem) {
                 val position = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
                 saveProgress(oldId, position, lastDuration, activeChoices)
-            } else if (oldId == activeId && reason == Player.DISCONTINUITY_REASON_SEEK && hasPlayedItem) {
+            } else if (oldId == activeId && reason == Player.DISCONTINUITY_REASON_SEEK && hasPlayedItem &&
+                !(segment?.endMs != null && segment?.startMs == newPosition.positionMs)
+            ) {
                 saveCurrentProgress()
             }
         }
@@ -240,7 +262,14 @@ class PlaybackService : MediaSessionService() {
                 enforceBackgroundPreference()
                 applyTrackSelections()
             }
-            if (args.containsKey(AutoAdvanceKey)) player.setPauseAtEndOfMediaItems(!args.getBoolean(AutoAdvanceKey))
+            if (args.containsKey(AutoAdvanceKey)) {
+                autoAdvance = args.getBoolean(AutoAdvanceKey)
+                updateAutomaticAdvance()
+            }
+            if (args.containsKey(SegmentActionKey)) {
+                val result = if (editSegment(args)) SessionResult.RESULT_SUCCESS else SessionResult.RESULT_ERROR_BAD_VALUE
+                return Futures.immediateFuture(SessionResult(result))
+            }
             if (args.getBoolean(RetrySoftwareKey)) {
                 softwareDecoderPreferred = true
                 player.stop()
@@ -258,6 +287,51 @@ class PlaybackService : MediaSessionService() {
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
+    }
+
+    private fun editSegment(args: Bundle): Boolean {
+        val mediaId = activeId?.takeIf { it == args.getString(MediaKey) } ?: return false
+        val action = SegmentAction.entries.firstOrNull { it.name == args.getString(SegmentActionKey) } ?: return false
+        if (action == SegmentAction.CLEAR) {
+            updateSegment(null)
+            return true
+        }
+        if (!player.isCurrentMediaItemSeekable || player.duration <= PlaybackSegment.MinimumLengthMs) return false
+        val position = args.getLong(SegmentPositionKey, C.TIME_UNSET)
+        if (position !in 0..player.duration) return false
+        val next = when (action) {
+            SegmentAction.MARK_START -> PlaybackSegment(mediaId, position)
+            SegmentAction.MARK_END -> segment?.takeIf { it.mediaId == mediaId }?.withEnd(position, player.duration) ?: return false
+            SegmentAction.CLEAR -> null
+        }
+        updateSegment(next)
+        return true
+    }
+
+    private fun updateSegment(value: PlaybackSegment?) {
+        segmentEndMessage?.cancel()
+        segmentEndMessage = null
+        segment = value
+        updateAutomaticAdvance()
+        session.setSessionExtras(Bundle().apply {
+            if (value != null) {
+                putString(MediaKey, value.mediaId)
+                putLong(SegmentStartKey, value.startMs)
+                value.endMs?.let { putLong(SegmentEndKey, it) }
+            }
+        })
+        val end = value?.endMs ?: return
+        segmentEndMessage = player.createMessage { _, _ ->
+            if (segment == value && player.currentMediaItem?.mediaId == value.mediaId) player.seekTo(value.startMs)
+        }.setLooper(Looper.getMainLooper())
+            .setPosition(player.currentMediaItemIndex, end)
+            .setDeleteAfterDelivery(false)
+            .send()
+        if (value.excludes(player.currentPosition)) player.seekTo(value.startMs)
+    }
+
+    private fun updateAutomaticAdvance() {
+        player.setPauseAtEndOfMediaItems(!autoAdvance || segment?.endMs != null)
     }
 
     private fun closePlayback() {
@@ -347,6 +421,10 @@ class PlaybackService : MediaSessionService() {
         internal val ConfigurePlayback = SessionCommand("com.rcm.player.CONFIGURE_PLAYBACK", Bundle.EMPTY)
         internal const val AutoAdvanceKey = "autoAdvance"
         internal const val MediaKey = "mediaId"
+        internal const val SegmentActionKey = "segmentAction"
+        internal const val SegmentPositionKey = "segmentPosition"
+        internal const val SegmentStartKey = "segmentStart"
+        internal const val SegmentEndKey = "segmentEnd"
         internal const val AspectKey = "aspect"
         internal const val AudioKey = "audio"
         internal const val TextKey = "text"

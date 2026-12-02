@@ -68,9 +68,10 @@ A prévia reúne as etapas 5.1 a 5.3. **Configurações → Aparência → Tema*
 
 Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
 
+No código posterior ao APK da prévia, abra **Opções do player → Repetição A–B** para marcar o início e o fim de um trecho. Em **Fila de reprodução**, você pode escolher o vídeo, adicionar arquivos locais, mover um item para tocar a seguir ou removê-lo da fila. A fila vale para a sessão atual de reprodução. Ao arrastar a barra, a prévia de quadros requer Android 8.1 ou posterior e perfil efetivo Equilibrado ou Alto. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
+
 ### O que ainda mudará
 
-- **5.4** Repetição A–B, fila simples e prévia na barra de progresso em aparelhos compatíveis.
 - **5.5** Atraso de legendas e reforço de volume com aviso de distorção.
 - **5.6** Ações para codecs indisponíveis, captura de quadro e testes de controles externos.
 - **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)

@@ -3,6 +3,7 @@ package com.rcm.player.player
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.accessibility.AccessibilityManager
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -68,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline as MediaTimeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -78,6 +81,7 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.rcm.player.R
 import com.rcm.player.RcmApplication
+import com.rcm.player.performance.PerformanceProfile
 import com.rcm.player.settings.AppSettings
 import com.rcm.player.ui.LocalAppTheme
 import com.rcm.player.ui.RcmNeon
@@ -107,7 +111,7 @@ internal enum class VideoOrientation(@StringRes val label: Int) {
 }
 
 internal enum class PlayerPanel {
-    MORE, AUDIO, SUBTITLES, SPEED, MODES, ORIENTATION, ASPECT, SLEEP, DETAILS
+    MORE, AUDIO, SUBTITLES, SPEED, MODES, ORIENTATION, ASPECT, SLEEP, DETAILS, SEGMENT, QUEUE
 }
 
 internal data class PlayerUiState(
@@ -126,6 +130,8 @@ internal data class PlayerUiState(
     val textDisabled: Boolean = false,
     val videoSize: VideoSize = VideoSize.UNKNOWN,
     val failure: PlaybackException? = null,
+    val timeline: MediaTimeline = MediaTimeline.EMPTY,
+    val currentIndex: Int = 0,
 )
 
 private fun Player.readUiState() = PlayerUiState(
@@ -144,6 +150,8 @@ private fun Player.readUiState() = PlayerUiState(
     textDisabled = C.TRACK_TYPE_TEXT in trackSelectionParameters.disabledTrackTypes,
     videoSize = videoSize,
     failure = playerError,
+    timeline = currentTimeline,
+    currentIndex = currentMediaItemIndex,
 )
 
 @OptIn(UnstableApi::class)
@@ -154,6 +162,7 @@ internal fun PlayerScreen(
     aspect: VideoAspect,
     orientation: VideoOrientation,
     autoAdvance: Boolean,
+    segment: PlaybackSegment?,
     loading: Boolean,
     @StringRes openFailure: Int,
     pipSupported: Boolean,
@@ -164,6 +173,8 @@ internal fun PlayerScreen(
     onAutoAdvance: (Boolean) -> Unit,
     onTrack: (Int, String?) -> Unit,
     onChooseSubtitle: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onSegment: (SegmentAction) -> Unit,
     onRetry: (Boolean) -> Unit,
     onControlsVisible: (Boolean) -> Unit,
     onPictureInPicture: () -> Unit,
@@ -176,6 +187,8 @@ internal fun PlayerScreen(
     var revision by remember { mutableIntStateOf(0) }
     var zoom by remember(state.id, aspect) { mutableFloatStateOf(1f) }
     var gestureFeedback by remember(state.id) { mutableStateOf<GestureFeedback?>(null) }
+    var scrubPosition by remember(state.id) { mutableStateOf<Long?>(null) }
+    val scrubbing = scrubPosition != null
     var sleepAt by rememberSaveable { mutableLongStateOf(0L) }
     val failure = state.failure
     val error = if (openFailure != 0) openFailure else failure?.let(::playbackErrorLabel) ?: 0
@@ -198,8 +211,8 @@ internal fun PlayerScreen(
     LaunchedEffect(touchExploration) {
         if (touchExploration) visible = true
     }
-    LaunchedEffect(state.id, state.playing, visible, panel, revision, locked, gestureFeedback, touchExploration) {
-        if (!touchExploration && visible && state.playing && panel == null && !locked && gestureFeedback == null) {
+    LaunchedEffect(state.id, state.playing, visible, panel, revision, locked, gestureFeedback, touchExploration, scrubbing) {
+        if (!touchExploration && visible && state.playing && panel == null && !locked && gestureFeedback == null && !scrubbing) {
             delay(3_800)
             visible = false
         }
@@ -289,16 +302,26 @@ internal fun PlayerScreen(
                     }
                 }
                 if (controller != null && state.id != null) {
-                    PlayerControls(
-                        controller, state, settings.seekSeconds,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        onInteraction = ::showControls,
-                        onLock = { locked = true; panel = null; visible = false },
-                        onPanel = { panel = it; showControls() },
-                        onPictureInPicture = onPictureInPicture.takeIf { pipSupported },
-                        touchExploration = touchExploration,
-                    )
+                    key(state.id) {
+                        PlayerControls(
+                            controller, state, settings.seekSeconds,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            onInteraction = ::showControls,
+                            onScrub = { scrubPosition = it },
+                            onLock = { locked = true; panel = null; visible = false },
+                            onPanel = { panel = it; showControls() },
+                            onPictureInPicture = onPictureInPicture.takeIf { pipSupported },
+                            touchExploration = touchExploration,
+                        )
+                    }
                 }
+            }
+            val mediaId = state.id
+            val scrub = scrubPosition
+            if (mediaId != null && scrub != null && state.videoSize.width > 0 && Build.VERSION.SDK_INT >= 27 &&
+                policy.effectiveProfile != PerformanceProfile.ECONOMY && !touchExploration
+            ) {
+                SeekFramePreview(mediaId, scrub, Modifier.align(Alignment.Center))
             }
             if (locked) {
                 Box(
@@ -336,13 +359,17 @@ internal fun PlayerScreen(
                 aspect = aspect,
                 orientation = orientation,
                 autoAdvance = autoAdvance,
+                segment = segment?.takeIf { loop -> loop.mediaId == state.id },
                 sleepAt = sleepAt,
+                player = controller,
                 onShow = { panel = it },
                 onDismiss = { panel = null; showControls() },
                 onAspect = onAspect,
                 onOrientation = onOrientation,
                 onTrack = onTrack,
                 onChooseSubtitle = onChooseSubtitle,
+                onAddToQueue = onAddToQueue,
+                onSegment = onSegment,
                 onAutoAdvance = onAutoAdvance,
                 onSpeed = { controller.setPlaybackSpeed(it) },
                 onRepeat = { repeat, shuffle -> controller.repeatMode = repeat; controller.shuffleModeEnabled = shuffle },
@@ -438,6 +465,7 @@ private fun PlayerControls(
     seconds: Int,
     modifier: Modifier,
     onInteraction: () -> Unit,
+    onScrub: (Long?) -> Unit,
     onLock: () -> Unit,
     onPanel: (PlayerPanel) -> Unit,
     onPictureInPicture: (() -> Unit)?,
@@ -450,7 +478,7 @@ private fun PlayerControls(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Timeline(player, state.duration, state.seekable, state.playing, touchExploration, onInteraction)
+        Timeline(player, state.duration, state.seekable, state.playing, touchExploration, onInteraction, onScrub)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             PlayerAction(PlayerGlyph.PREVIOUS, R.string.player_previous, enabled = state.previous) {
                 player.seekToPreviousMediaItem(); onInteraction()
@@ -497,6 +525,7 @@ private fun Timeline(
     playing: Boolean,
     touchExploration: Boolean,
     onInteraction: () -> Unit,
+    onScrub: (Long?) -> Unit,
 ) {
     var position by remember(player) { mutableLongStateOf(player.currentPosition.coerceAtLeast(0)) }
     var dragged by remember { mutableFloatStateOf(-1f) }
@@ -514,7 +543,10 @@ private fun Timeline(
             }
         }
         player.addListener(listener)
-        onDispose { player.removeListener(listener) }
+        onDispose {
+            player.removeListener(listener)
+            onScrub(null)
+        }
     }
     val fraction = if (dragged >= 0) dragged else (position.toFloat() / duration.coerceAtLeast(1)).coerceIn(0f, 1f)
     val displayPosition = if (dragged >= 0) (dragged * duration).toLong() else position
@@ -530,10 +562,14 @@ private fun Timeline(
     val slider: @Composable (Modifier) -> Unit = { modifier ->
         Slider(
             value = fraction,
-            onValueChange = { dragged = it; onInteraction() },
+            onValueChange = { fraction ->
+                dragged = fraction
+                onScrub((fraction * duration).toLong())
+            },
             onValueChangeFinished = {
                 if (dragged >= 0) player.seekTo((dragged * duration).toLong())
                 dragged = -1f
+                onScrub(null)
                 onInteraction()
             },
             enabled = seekable && duration > 0,
