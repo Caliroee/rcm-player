@@ -260,4 +260,11 @@ Na publicação da prévia `v1.1.0-dev`, o APK de 3.556.007 bytes passou na veri
 - Na edição de teste do POCO, um clipe H.264 voltou ao ponto A de um trecho de cerca de três segundos. Pelo seletor do Android, um segundo clipe entrou na fila, iniciou a reprodução e o primeiro foi removido da fila. A prévia apareceu durante o arraste e sumiu ao soltar.
 - O log filtrado da edição debug ficou sem exceção fatal ou novo relatório do LeakCanary durante a passada. O comando **Tocar a seguir** com três ou mais vídeos e a prévia em outros codecs e perfis ficaram fora da checagem física.
 
+## Sub-etapa 5.5
+
+- `assembleDebug` e sete testes focados passaram. A conversão de 200% equivale a 602 mB de ganho-alvo. Os testes também cobrem os limites do atraso, o início e o fim da reprodução e a regressão básica da repetição A–B. [LoudnessEnhancer](https://developer.android.com/reference/android/media/audiofx/LoudnessEnhancer)
+- No POCO, as três artes foram selecionadas na aba **Ícone do aplicativo**. O Android anunciou um atalho por vez. O atalho Brand Impact abriu o app e o ícone Escuro foi restaurado na edição de teste. O HyperOS voltou à tela inicial durante a troca. As três artes originais continuam no projeto e os arquivos da gaveta usam margens para a zona segura adaptativa. [Ícones adaptativos](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)
+- O clipe multifaixa sintético aceitou 125% e voltou a 100%. O ajuste de +2,5 s permaneceu aplicado ao reabrir o painel de legendas. O clipe voltou a tocar e o log filtrado ficou sem exceção fatal. A passada conferiu o estado do ajuste e a reprodução. A precisão visual dos tempos e o ganho em outras saídas ficam no checklist.
+- Os 14 registros no LeakCanary correspondem a uma única assinatura de biblioteca, `ResourcesImpl.mAppContext` do sistema. A mesma referência reteve 11 instâncias de `SystemJobService` e 3 de `PlaybackService`. O 14º registro foi a terceira ocorrência de `PlaybackService`. A leitura após o teste permaneceu em 14 registros e zero assinaturas classificadas como vazamento do app. Na versão debug, a análise e os alertas continuam ativos e a gaveta exibe apenas o ícone do player. [Rastro conhecido no LeakCanary](https://github.com/square/leakcanary/blob/v2.14/shark-android/src/main/java/shark/AndroidReferenceMatchers.kt#L1435-L1454)
+
 **— RcM**

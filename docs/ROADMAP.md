@@ -73,7 +73,7 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ## Fase 5 · Ampliações
 
-A prévia assinada `v1.1.0-dev` reúne as etapas 5.1 a 5.3. O código recebeu os controles do player da 5.4 depois da publicação desse APK. A próxima sub-etapa é a 5.5. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
+A prévia assinada `v1.1.0-dev` reúne as etapas 5.1 a 5.3. As etapas 5.4 e 5.5 chegaram ao código depois desse APK. A próxima sub-etapa é a 5.6. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
 
 | Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ A prévia assinada `v1.1.0-dev` reúne as etapas 5.1 a 5.3. O código recebeu os
 | 5.2 · P1 | Favoritos e histórico | Concluída na versão de teste. Favoritos persistentes, limpeza de Recentes, modo privado verificado e artes RcM por tema. [Validação](TESTES.md#sub-etapa-52) |
 | 5.3 · P1 | Gestão de arquivos | Concluída na versão de teste. Seleção múltipla, compartilhamento, renomeação, lixeira ou exclusão conforme a fonte e detalhes de arquivo e faixas. [Validação](TESTES.md#sub-etapa-53) |
 | 5.4 · P1 | Controles do player | Repetição A–B, fila da sessão e prévia na barra em aparelhos compatíveis. [Validação](TESTES.md#sub-etapa-54) |
-| 5.5 · P1 | Áudio e legendas | Atraso de legenda e reforço de volume com aviso de distorção. |
+| 5.5 · P1 | Áudio, legendas e ícone | Sincronização de legendas, reforço de volume com aviso de distorção e seletor do ícone adaptativo RcM. [Validação](TESTES.md#sub-etapa-55) |
 | 5.6 · P1 | Compatibilidade | Ações para codecs indisponíveis, captura de quadro e testes com teclas de mídia, teclado, controle remoto e Bluetooth. |
 | 5.7 · P2 | Acesso rápido e privacidade | Atalho **Continuar assistindo** e proteção de **Mostrar vídeos ocultos** por biometria ou PIN. |
 | 5.8 · P2 | Codecs adicionais | Avaliar a extensão FFmpeg em uma variante `full`, incluindo compilação, licenças, tamanho e formatos suportados. |

@@ -70,9 +70,12 @@ Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações
 
 No código posterior ao APK da prévia, abra **Opções do player → Repetição A–B** para marcar o início e o fim de um trecho. Em **Fila de reprodução**, você pode escolher o vídeo, adicionar arquivos locais, mover um item para tocar a seguir ou removê-lo da fila. A fila vale para a sessão atual de reprodução. Ao arrastar a barra, a prévia de quadros requer Android 8.1 ou posterior e perfil efetivo Equilibrado ou Alto. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
 
+Durante a reprodução, **Legendas → Sincronizar legendas** ajusta o tempo da faixa selecionada em até 5 s para cada lado. **Faixas de áudio → Reforço de volume** oferece até 200% em saídas compatíveis e avisa sobre distorção. **Configurações → Aparência → Ícone do aplicativo** tem prévias das três artes RcM para a gaveta de apps. A escolha do ícone é independente do tema interno. [Validação da 5.5](docs/TESTES.md#sub-etapa-55)
+
+O HyperOS pode voltar à tela inicial ao aplicar o ícone. Nesse caso, reabra o RCM Player pelo ícone escolhido na gaveta.
+
 ### O que ainda mudará
 
-- **5.5** Atraso de legendas e reforço de volume com aviso de distorção.
 - **5.6** Ações para codecs indisponíveis, captura de quadro e testes de controles externos.
 - **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
 

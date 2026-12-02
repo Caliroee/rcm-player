@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**5.4 concluída · Prévia assinada até 5.3 · v1.0.0 estável (100%)**
+**5.5 concluída · Prévia assinada até 5.3 · v1.0.0 estável (100%)**
 
 ## Feito
 
@@ -17,6 +17,7 @@
 - A 5.3 adicionou seleção múltipla, compartilhamento, renomeação, lixeira e detalhes. Teste de MediaStore com clipes sintéticos na API 34 e detalhes H.264 no POCO. [Validação da 5.3](TESTES.md#sub-etapa-53)
 - A prévia assinada das etapas 5.1 a 5.3 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
 - A 5.4 adicionou repetição A–B, fila de reprodução e prévia na barra. Build debug verde, 3 testes focados e uma passada no POCO com os três controles. [Validação da 5.4](TESTES.md#sub-etapa-54)
+- A 5.5 adicionou sincronização de legendas, reforço de volume e seletor com os três ícones adaptativos RcM. Build debug, sete testes e uma passada no POCO. [Validação da 5.5](TESTES.md#sub-etapa-55)
 
 ## Falta
 
@@ -30,11 +31,12 @@
 - O fechamento do PiP no POCO ficou inconclusivo nesta passada. Há verificação anterior de fechamento no Android 17 emulado. A checagem complementar de PiP nas APIs 26–30 e de áudio prolongado sob restrições de bateria continua registrada no roadmap.
 - O vermelho do Brand Impact foi conferido pelo token `#FA124E` no código. A comparação numérica pela captura com perfil ICC do POCO ficou inconclusiva.
 - Na 5.2, o LeakCanary registrou no POCO zero vazamentos classificados como código do app e uma retenção de 1.029 bytes ligada ao Android do fabricante. [Diagnóstico](TESTES.md#sub-etapa-52)
+- Na 5.5, as 14 ocorrências do LeakCanary apontaram para `ResourcesImpl.mAppContext` do fabricante, com zero assinaturas classificadas como vazamento do app. A precisão visual das legendas e o ganho em outras saídas ficam no checklist. [Diagnóstico](TESTES.md#sub-etapa-55)
 - Em gestão de arquivos, as rotas de escrita do Android 8–10 e de provedores SAF ficaram fora da passada física. A edição depende das permissões concedidas pelo Android e das capacidades do provedor.
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **5.5**. Conferir o renderizador de legendas e a sessão de áudio do player para adicionar atraso de legenda e reforço de volume com aviso de distorção. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
+Após receber **continue**, iniciar apenas a **5.6**. Conferir o tratamento de erro de codec no player e os pontos de entrada para captura de quadro e comandos de mídia externos. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
 
 ## Ideias futuras
 
