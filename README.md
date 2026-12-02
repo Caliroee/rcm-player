@@ -2,7 +2,7 @@
 
 **Reprodutor de vídeo local para Android, offline e sem anúncios.**
 
-[**Baixar a prévia assinada v1.1.0-dev**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0-dev/RCM-Player-1.1.0-dev-release.apk) · [Baixar a versão estável v1.0.0](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
+[**Baixar a prévia assinada v1.1.0-dev.2**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0-dev.2/RCM-Player-1.1.0-dev.2-release.apk) · [Baixar a versão estável v1.0.0](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
 
 Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
 
@@ -59,16 +59,17 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 | `0.3.0` | Perfis de desempenho, cache de miniaturas configurável, backup JSON e revisão de acessibilidade e idioma. |
 | `1.0.0` | Primeira versão estável assinada. Inclui Baseline Profile, agradecimentos e validação no POCO e nos Androids 8 e 14 emulados. |
 | `1.1.0-dev` | Três temas RcM com logotipos correspondentes, favoritos persistentes, limpeza de Recentes e gestão de arquivos pela biblioteca. |
+| `1.1.0-dev.2` | Repetição A–B, fila, prévia de quadros, sincronização de legendas, reforço de volume e três ícones RcM para a gaveta. |
 
-O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar a estável com a prévia](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev)
+O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar a estável com a prévia](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev.2)
 
-### O que está em desenvolvimento
+### O que a prévia inclui
 
-A prévia reúne as etapas 5.1 a 5.3. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas.
+A prévia reúne as etapas 5.1 a 5.5. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas.
 
-Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
+Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
 
-No código posterior ao APK da prévia, abra **Opções do player → Repetição A–B** para marcar o início e o fim de um trecho. Em **Fila de reprodução**, você pode escolher o vídeo, adicionar arquivos locais, mover um item para tocar a seguir ou removê-lo da fila. A fila vale para a sessão atual de reprodução. Ao arrastar a barra, a prévia de quadros requer Android 8.1 ou posterior e perfil efetivo Equilibrado ou Alto. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
+Abra **Opções do player → Repetição A–B** para marcar o início e o fim de um trecho. Em **Fila de reprodução**, você pode escolher o vídeo, adicionar arquivos locais, mover um item para tocar a seguir ou removê-lo da fila. A fila vale para a sessão atual de reprodução. Ao arrastar a barra, a prévia de quadros requer Android 8.1 ou posterior e perfil efetivo Equilibrado ou Alto. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
 
 Durante a reprodução, **Legendas → Sincronizar legendas** ajusta o tempo da faixa selecionada em até 5 s para cada lado. **Faixas de áudio → Reforço de volume** oferece até 200% em saídas compatíveis e avisa sobre distorção. **Configurações → Aparência → Ícone do aplicativo** tem prévias das três artes RcM para a gaveta de apps. A escolha do ícone é independente do tema interno. [Validação da 5.5](docs/TESTES.md#sub-etapa-55)
 

@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**5.5 concluída · Prévia assinada até 5.3 · v1.0.0 estável (100%)**
+**5.5 concluída · Prévia assinada v1.1.0-dev.2 · v1.0.0 estável (100%)**
 
 ## Feito
 
@@ -12,10 +12,10 @@
 - 4.4 com `assembleDebug` e APKs de medição verdes. O Baseline Profile existente foi reaproveitado. No POCO, a partida a frio teve mediana de 338,3 ms e a rolagem de 5 mil vídeos sintéticos registrou 0% de quadros lentos pelo GfxInfo em 8 iterações. Passada em debug feita em Biblioteca, Configurações e reprodução H.264. [Validação da 4.4](TESTES.md#sub-etapa-44)
 - 4.5 com builds debug e release verdes e APK assinado instalado sobre a RC1. Nove amostras passaram no POCO. Android 8 e 14 emulados reproduziram H.264. Rotação, entrada em PiP, desconexão Bluetooth, tela bloqueada, perda de foco e revogação foram confirmadas na matriz. [Validação da 4.5](TESTES.md#sub-etapa-45)
 - As duas pastas com os 15 mil clipes sintéticos de benchmark foram removidas do POCO. O índice do Android ficou sem registros dessas pastas e o carregamento da biblioteca terminou. [Registro da limpeza](TESTES.md#sub-etapa-44)
-- O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#em-desenvolvimento--110-dev)
+- O seletor de Aparência ganhou RcM Escuro, RcM Claro e RcM Brand Impact. RcM Escuro é o padrão quando ainda não há uma preferência salva. A compilação debug e os 10 testes de preferências e backup passaram. No POCO, a versão de teste alternou os três temas e reproduziu uma amostra H.264. [Histórico](../CHANGELOG.md#110-dev)
 - A biblioteca e a tela Sobre usam o logotipo correspondente ao tema. A 5.2 adicionou favoritos persistentes e limpeza de Recentes. O teste no emulador confirmou que o modo privado não grava novas entradas e que os favoritos permanecem após limpar o histórico e reiniciar. [Validação da 5.2](TESTES.md#sub-etapa-52)
 - A 5.3 adicionou seleção múltipla, compartilhamento, renomeação, lixeira e detalhes. Teste de MediaStore com clipes sintéticos na API 34 e detalhes H.264 no POCO. [Validação da 5.3](TESTES.md#sub-etapa-53)
-- A prévia assinada das etapas 5.1 a 5.3 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
+- A prévia assinada das etapas 5.1 a 5.5 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 - A 5.4 adicionou repetição A–B, fila de reprodução e prévia na barra. Build debug verde, 3 testes focados e uma passada no POCO com os três controles. [Validação da 5.4](TESTES.md#sub-etapa-54)
 - A 5.5 adicionou sincronização de legendas, reforço de volume e seletor com os três ícones adaptativos RcM. Build debug, sete testes e uma passada no POCO. [Validação da 5.5](TESTES.md#sub-etapa-55)
 

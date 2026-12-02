@@ -73,7 +73,7 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ## Fase 5 · Ampliações
 
-A prévia assinada `v1.1.0-dev` reúne as etapas 5.1 a 5.3. As etapas 5.4 e 5.5 chegaram ao código depois desse APK. A próxima sub-etapa é a 5.6. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev)
+A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A próxima sub-etapa é a 5.6. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 
 | Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |

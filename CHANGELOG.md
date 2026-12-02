@@ -1,6 +1,15 @@
 # Histórico de versões do RCM Player
 
-## Em desenvolvimento · 1.1.0-dev
+## 1.1.0-dev.2
+
+Prévia assinada das etapas 5.1 a 5.5. As novidades desta publicação são as etapas 5.4 e 5.5. [Baixar no GitHub](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2) · [Comparar com a prévia anterior](https://github.com/Caliroee/rcm-player/compare/v1.1.0-dev...v1.1.0-dev.2)
+
+- O menu do player ganhou **Repetição A–B**, com pontos para repetir um trecho do vídeo, e **Fila de reprodução**, com adição de arquivos locais, escolha do vídeo, opção de tocar a seguir e remoção da fila.
+- Arrastar a barra de progresso mostra uma prévia do quadro quando o Android 8.1 ou posterior consegue extraí-lo. O perfil Econômico e a economia de bateria mantêm apenas a indicação de tempo. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
+- O player permite adiantar ou atrasar as legendas em até 5 s, em passos de 0,25 s, e reforçar o volume até 200% em saídas compatíveis. Os ajustes valem durante a sessão. [Validação da 5.5](docs/TESTES.md#sub-etapa-55)
+- **Configurações → Aparência → Ícone do aplicativo** troca o ícone da gaveta entre RcM Escuro, RcM Claro e RcM Brand Impact. As artes têm enquadramento para a máscara adaptativa do Android e a escolha é independente do tema interno.
+
+## 1.1.0-dev
 
 Prévia assinada das etapas 5.1 a 5.3. [Baixar no GitHub](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev) · [Comparar com a v1.0.0](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev)
 
@@ -9,13 +18,6 @@ Prévia assinada das etapas 5.1 a 5.3. [Baixar no GitHub](https://github.com/Cal
 - O logotipo da biblioteca e da tela Sobre muda com o tema RcM. No RcM Claro, o ícone de filme da tela inicial ganhou fundo branco, contorno Obsidian e traço crimson.
 - A aba **Favoritos** guarda os vídeos marcados pelo menu de cada item. **Recentes → Mais opções → Limpar histórico** remove o histórico e zera as posições salvas após confirmação. Favoritos e preferências de faixas ficam disponíveis. [Validação da 5.2](docs/TESTES.md#sub-etapa-52)
 - A biblioteca ganhou seleção múltipla, compartilhamento pelo Android, renomeação individual, lixeira ou exclusão confirmada conforme a fonte e detalhes de arquivo e faixas. [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
-
-### Após o APK da prévia · 5.4 e 5.5
-
-- O menu do player ganhou **Repetição A–B**, com pontos para repetir um trecho do vídeo, e **Fila de reprodução**, com adição de arquivos locais, escolha do vídeo, opção de tocar a seguir e remoção da fila.
-- Arrastar a barra de progresso mostra uma prévia do quadro quando o Android 8.1 ou posterior consegue extraí-lo. O perfil Econômico e a economia de bateria mantêm apenas a indicação de tempo. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
-- O player permite adiantar ou atrasar as legendas em até 5 s, em passos de 0,25 s, e reforçar o volume até 200% em saídas compatíveis. Os ajustes valem durante a sessão. [Validação da 5.5](docs/TESTES.md#sub-etapa-55)
-- **Configurações → Aparência → Ícone do aplicativo** troca o ícone da gaveta entre RcM Escuro, RcM Claro e RcM Brand Impact. As artes têm enquadramento para a máscara adaptativa do Android e a escolha é independente do tema interno.
 
 ## 1.0.0
 
