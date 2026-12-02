@@ -17,6 +17,7 @@ import com.rcm.player.data.filter.FilterReason
 import com.rcm.player.data.filter.FilterStatus
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.performance.PerformanceController
+import com.rcm.player.settings.HiddenVideoAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -41,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.sqlite.db.SimpleSQLiteQuery
 import java.util.concurrent.atomic.AtomicLong
 
@@ -50,6 +53,7 @@ class VideoRepository internal constructor(
     filterSettings: Flow<FilterConfig>,
     allFilesEnabled: Flow<Boolean>,
     performance: PerformanceController,
+    private val hiddenAccess: Flow<HiddenVideoAccess>,
 ) {
     private val appContext = context.applicationContext
     private val database by lazy {
@@ -75,6 +79,9 @@ class VideoRepository internal constructor(
     private val historyRevision = AtomicLong()
     internal val playbackHistoryRevision get() = historyRevision.get()
     private val visibleSources = MutableStateFlow<List<String>>(emptyList())
+    private val catalogScope = combine(
+        visibleSources, hiddenAccess.map { it.locked }.distinctUntilChanged(),
+    ) { sources, locked -> sources to locked }
     private val readableRoots = MutableStateFlow<Set<String>>(emptySet())
     private val mutableScanState = MutableStateFlow(ScanState())
     private val partialReady = MutableStateFlow(false)
@@ -86,11 +93,11 @@ class VideoRepository internal constructor(
     val scanState: StateFlow<ScanState> = mutableScanState.asStateFlow()
     val isPartialIndexReady: StateFlow<Boolean> = partialReady.asStateFlow()
     val hasAlternateAccess: StateFlow<Boolean> = alternateAccess.asStateFlow()
-    val folders: Flow<List<VideoFolder>> = visibleSources.flatMapLatest { sources ->
-        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, false))
+    val folders: Flow<List<VideoFolder>> = catalogScope.flatMapLatest { (sources, locked) ->
+        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, false, locked))
     }
-    private val detectedFolders = visibleSources.flatMapLatest { sources ->
-        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, true))
+    private val detectedFolders = catalogScope.flatMapLatest { (sources, locked) ->
+        if (sources.isEmpty()) flowOf(emptyList()) else dao.folders(catalogFolderQuery(sources, true, locked))
     }
     private val folderScopes = combine(access, visibleSources) { scope, sources -> scope.permission to sources }
     val monitoredFolders: Flow<List<MonitoredFolder>> = combine(
@@ -192,14 +199,14 @@ class VideoRepository internal constructor(
         ascending: Boolean = true,
         recent: Boolean = false,
         favorites: Boolean = false,
-    ): Flow<PagingData<VideoItem>> = visibleSources.flatMapLatest { sources ->
+    ): Flow<PagingData<VideoItem>> = catalogScope.flatMapLatest { (sources, locked) ->
         if (sources.isEmpty()) flowOf(PagingData.empty())
-        else page(catalogVideoQuery(sources, folder, query, sort, ascending, recent, favorites = favorites))
+        else page(catalogVideoQuery(sources, folder, query, sort, ascending, recent, favorites = favorites, hideHidden = locked))
     }
 
-    fun filteredVideos(): Flow<PagingData<FilteredVideo>> = visibleSources.flatMapLatest { sources ->
+    fun filteredVideos(): Flow<PagingData<FilteredVideo>> = catalogScope.flatMapLatest { (sources, locked) ->
         if (sources.isEmpty()) flowOf(PagingData.empty())
-        else page(catalogVideoQuery(sources, filtered = true)).map { data ->
+        else page(catalogVideoQuery(sources, filtered = true, hideHidden = locked)).map { data ->
             data.map { video ->
                 val reasons = video.filterReasons.split(',').mapNotNull { value ->
                     FilterReason.entries.firstOrNull { it.name == value }
@@ -207,6 +214,12 @@ class VideoRepository internal constructor(
                 FilteredVideo(video, reasons)
             }
         }
+    }
+
+    internal suspend fun resumeCandidate(): VideoItem? = withContext(Dispatchers.IO) {
+        val sources = withTimeoutOrNull(2_000) { visibleSources.first { it.isNotEmpty() } }
+            ?: return@withContext null
+        dao.rows(catalogVideoQuery(sources, recent = true, hideHidden = true, resumable = true)).firstOrNull()
     }
 
     private fun page(sql: SimpleSQLiteQuery) = Pager(
@@ -496,17 +509,21 @@ class VideoRepository internal constructor(
         ascending: Boolean = true,
     ): List<VideoItem> = withContext(Dispatchers.IO) {
         val sources = visibleSources.value
+        val locked = hiddenAccess.first().locked
         val folder = VideoFolder(item.volume, item.relativePath, item.folderName, 0)
         val current = dao.record(item.uri)
         val aliases = current?.let { matchingAliases(it) }.orEmpty().mapTo(mutableSetOf(), VideoRecord::uri)
         val catalog = if (sources.isEmpty()) emptyList()
-        else dao.rows(catalogVideoQuery(sources, folder, sort = sort, ascending = ascending))
+        else dao.rows(catalogVideoQuery(sources, folder, sort = sort, ascending = ascending, hideHidden = locked))
         val candidates = if (catalog.isNotEmpty() || current != null || Uri.parse(item.uri).authority != MediaStore.AUTHORITY) {
             catalog
         } else {
             val policy = preferences.filterNotNull().first().filter
             providerOrNull { media.folder(item) }.orEmpty()
-                .filter { it.relativePath == item.relativePath && scanner.quickDecision(it, policy).status == FilterStatus.VISIBLE }
+                .filter {
+                    val decision = scanner.quickDecision(it, policy)
+                    it.relativePath == item.relativePath && decision.status == FilterStatus.VISIBLE && (!locked || !decision.isHidden)
+                }
                 .map { it.item(null) }
         }
         val comparator = when (sort) {

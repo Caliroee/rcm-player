@@ -20,6 +20,7 @@ class RcmApplication : Application() {
             preferences.map { it.filterConfig }.distinctUntilChanged(),
             preferences.map { it.useAllFiles }.distinctUntilChanged(),
             performance,
+            settingsRepository.hiddenAccess,
         )
     }
 

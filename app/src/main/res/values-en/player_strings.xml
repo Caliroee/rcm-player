@@ -37,7 +37,7 @@
     <string name="player_next">Next video</string>
     <string name="player_options">Player options</string>
     <string name="player_orientation">Orientation</string>
-    <string name="player_orientation_auto">Automatic by video</string>
+    <string name="player_orientation_auto">Follow device rotation</string>
     <string name="player_orientation_landscape">Landscape</string>
     <string name="player_orientation_portrait">Portrait</string>
     <string name="player_pause">Pause</string>
@@ -107,4 +107,6 @@
     <string name="player_frame_saved">Frame saved as PNG.</string>
     <string name="player_frame_capture_failed">The frame could not be captured. Wait for the video to appear and try again.</string>
     <string name="player_frame_save_failed">The frame could not be saved to the selected location.</string>
+    <string name="player_rotate_landscape">Rotate to landscape</string>
+    <string name="player_rotate_portrait">Rotate to portrait</string>
 </resources>

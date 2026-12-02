@@ -99,6 +99,7 @@ internal fun PlayerMenu(
                         if (state.videoSize.width > 0) {
                             MenuRow(R.string.player_capture_frame) { onDismiss(); onSaveFrame() }
                         }
+                        MenuRow(R.string.player_orientation) { onShow(PlayerPanel.ORIENTATION) }
                         MenuRow(R.string.player_speed) { onShow(PlayerPanel.SPEED) }
                         MenuRow(R.string.player_aspect) { onShow(PlayerPanel.ASPECT) }
                         MenuRow(R.string.player_modes) { onShow(PlayerPanel.MODES) }

@@ -138,4 +138,10 @@
     <string name="library_launcher_styles">RcM styles</string>
     <string name="library_launcher_icon_help">Choose the icon shown in your app drawer. The in-app theme has its own setting. If the home screen shortcut disappears, add it again from the drawer.</string>
     <string name="library_launcher_icon_error">Android could not change the icon. Try again.</string>
+    <string name="library_continue_shortcut">Continue watching</string>
+    <string name="hidden_protect">Protect hidden videos</string>
+    <string name="hidden_protect_info">Use biometrics or your screen lock to show hidden videos. They lock again when you leave the library.</string>
+    <string name="hidden_auth_title">Confirm access to hidden videos</string>
+    <string name="hidden_auth_unavailable">Set a PIN, pattern, or password in Android to use this protection.</string>
+    <string name="hidden_auth_save_failed">Could not save hidden video protection.</string>
 </resources>

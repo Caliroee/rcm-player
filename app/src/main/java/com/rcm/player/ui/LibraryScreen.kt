@@ -88,6 +88,7 @@ import com.rcm.player.data.VideoRepository
 import com.rcm.player.data.VideoSort
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.settings.AppSettings
+import com.rcm.player.settings.HiddenVideoAccess
 import com.rcm.player.settings.AppTheme
 import kotlinx.coroutines.flow.Flow
 
@@ -126,6 +127,10 @@ private val FolderSaver = listSaver<VideoFolder?, Any>(
 internal fun LibraryScreen(
     model: LibraryViewModel,
     settings: AppSettings,
+    hiddenAccess: HiddenVideoAccess,
+    resumeRequests: Int,
+    onShowHidden: (Boolean) -> Unit,
+    onProtectHidden: (Boolean) -> Unit,
     onRequestAccess: () -> Unit,
     onPickVideo: () -> Unit,
     onPickFolder: () -> Unit,
@@ -138,18 +143,28 @@ internal fun LibraryScreen(
     val canBrowse = access != MediaAccess.NONE || alternateAccess
     var page by rememberSaveable { mutableStateOf(LibraryPage.BROWSE) }
     var tab by rememberSaveable { mutableStateOf(BrowseTab.FOLDERS) }
-    var folder by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
+    var folder by rememberSaveable(hiddenAccess.locked, stateSaver = FolderSaver) { mutableStateOf<VideoFolder?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var confirmHistory by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    var showFileActions by rememberSaveable { mutableStateOf(false) }
-    var detailUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable(hiddenAccess.locked) { mutableStateOf(arrayListOf<String>()) }
+    var showFileActions by rememberSaveable(hiddenAccess.locked) { mutableStateOf(false) }
+    var detailUri by rememberSaveable(hiddenAccess.locked) { mutableStateOf<String?>(null) }
+    LaunchedEffect(resumeRequests) {
+        if (resumeRequests > 0) {
+            page = LibraryPage.BROWSE
+            tab = BrowseTab.RECENT
+            folder = null
+            selected = arrayListOf()
+        }
+    }
     val libraryOpen = page == LibraryPage.BROWSE || page == LibraryPage.SEARCH
     val partialFolders: List<VideoFolder>? = if (
         access == MediaAccess.PARTIAL && partialIndexReady &&
         page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS
     ) {
-        model.repository.folders.collectAsStateWithLifecycle<List<VideoFolder>?>(initialValue = null).value
+        key(hiddenAccess.locked) {
+            model.repository.folders.collectAsStateWithLifecycle<List<VideoFolder>?>(initialValue = null).value
+        }
     } else {
         null
     }
@@ -306,6 +321,10 @@ internal fun LibraryScreen(
                             page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS && visibleFolder == null -> {
                                 val folders = if (access == MediaAccess.PARTIAL) {
                                     partialFolders.orEmpty()
+                                } else if (hiddenAccess.protected || !hiddenAccess.ready) {
+                                    key(hiddenAccess.locked) {
+                                        model.repository.folders.collectAsStateWithLifecycle(initialValue = emptyList()).value
+                                    }
                                 } else {
                                     model.folders.collectAsStateWithLifecycle().value
                                 }
@@ -320,9 +339,9 @@ internal fun LibraryScreen(
                                 }
                             }
                             else -> {
-                                val pages = if (access == MediaAccess.PARTIAL) {
-                                    // A coleção usa a concessão atual sem reaproveitar páginas da seleção anterior.
-                                    remember(request, settings.sort, settings.ascending) {
+                                val pages = if (access == MediaAccess.PARTIAL || hiddenAccess.protected || !hiddenAccess.ready) {
+                                    // Mantém a concessão e o bloqueio atuais sem reutilizar páginas anteriores.
+                                    remember(request, settings.sort, settings.ascending, hiddenAccess.locked) {
                                         model.repository.videos(
                                             request.folder, request.query, settings.sort, settings.ascending,
                                             request.recent, request.favorites,
@@ -333,7 +352,7 @@ internal fun LibraryScreen(
                                     model.videos
                                 }
                                 RefreshContent(scan.running, model::refresh) {
-                                    key(page, visibleFolder?.key, tab) {
+                                    key(page, visibleFolder?.key, tab, hiddenAccess.locked) {
                                         VideoCollection(
                                             repository = model.repository,
                                             pages = pages,
@@ -356,11 +375,11 @@ internal fun LibraryScreen(
                         }
                     }
                 } else if (page == LibraryPage.MONITORED_FOLDERS) {
-                    MonitoredFoldersContent(model, settings, onPickFolder)
+                    key(hiddenAccess.locked) { MonitoredFoldersContent(model, settings, onPickFolder) }
                 } else if (page == LibraryPage.FILTERS) {
-                    CatalogFilterSettings(settings.filterConfig, model::updateFilter)
+                    CatalogFilterSettings(settings.filterConfig, hiddenAccess, model::updateFilter, onShowHidden, onProtectHidden)
                 } else if (page == LibraryPage.FILTERED_VIDEOS) {
-                    FilteredVideosContent(model)
+                    key(hiddenAccess.locked) { FilteredVideosContent(model) }
                 } else {
                     SettingsContent(
                         model = model,

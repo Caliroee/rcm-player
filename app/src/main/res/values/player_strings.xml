@@ -37,7 +37,7 @@
     <string name="player_next">Próximo vídeo</string>
     <string name="player_options">Opções do player</string>
     <string name="player_orientation">Orientação</string>
-    <string name="player_orientation_auto">Automática pelo vídeo</string>
+    <string name="player_orientation_auto">Automática pelo sistema</string>
     <string name="player_orientation_landscape">Paisagem</string>
     <string name="player_orientation_portrait">Retrato</string>
     <string name="player_pause">Pausar</string>
@@ -107,4 +107,6 @@
     <string name="player_frame_saved">Quadro salvo como PNG.</string>
     <string name="player_frame_capture_failed">Não consegui capturar o quadro. Aguarde o vídeo aparecer e tente novamente.</string>
     <string name="player_frame_save_failed">Não consegui salvar o quadro no local selecionado.</string>
+    <string name="player_rotate_landscape">Girar para paisagem</string>
+    <string name="player_rotate_portrait">Girar para retrato</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.rcm.player.player
 
 import android.app.Activity
+import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.Build
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -110,7 +112,7 @@ internal enum class VideoOrientation(@StringRes val label: Int) {
     AUTO(R.string.player_orientation_auto), PORTRAIT(R.string.player_orientation_portrait), LANDSCAPE(R.string.player_orientation_landscape);
 
     companion object {
-        fun fromKey(key: String) = entries.firstOrNull { it.name == key } ?: AUTO
+        fun fromKey(key: String?) = entries.firstOrNull { it.name == key } ?: PORTRAIT
     }
 }
 
@@ -200,6 +202,7 @@ internal fun PlayerScreen(
     val scrubbing = scrubPosition != null
     var sleepAt by rememberSaveable { mutableLongStateOf(0L) }
     val failure = state.failure
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val error = if (openFailure != 0) openFailure else failure?.let { playbackErrorLabel(it.errorCode) } ?: 0
     val activity = LocalContext.current as? Activity
 
@@ -308,6 +311,10 @@ internal fun PlayerScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        PlayerAction(
+                            PlayerGlyph.ROTATE,
+                            if (landscape) R.string.player_rotate_portrait else R.string.player_rotate_landscape,
+                        ) { onOrientation(if (landscape) VideoOrientation.PORTRAIT else VideoOrientation.LANDSCAPE); showControls() }
                         PlayerAction(PlayerGlyph.MORE, R.string.player_options, enabled = state.id != null) {
                             showControls()
                             panel = PlayerPanel.MORE
@@ -524,7 +531,6 @@ private fun PlayerControls(
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             PlayerAction(PlayerGlyph.LOCK, R.string.player_lock, onClick = onLock)
-            PlayerAction(PlayerGlyph.ROTATE, R.string.player_orientation, onClick = { onPanel(PlayerPanel.ORIENTATION) })
             PlayerAction(PlayerGlyph.ASPECT, R.string.player_aspect, onClick = { onPanel(PlayerPanel.ASPECT) })
             PlayerAction(PlayerGlyph.REPEAT, R.string.player_modes, onClick = { onPanel(PlayerPanel.MODES) })
             if (onPictureInPicture != null) {

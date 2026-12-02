@@ -11,6 +11,8 @@ internal fun catalogVideoQuery(
     recent: Boolean = false,
     filtered: Boolean = false,
     favorites: Boolean = false,
+    hideHidden: Boolean = false,
+    resumable: Boolean = false,
 ): SimpleSQLiteQuery {
     val args = sources.toMutableList<Any>()
     val filters = mutableListOf(catalogStatus("v", filtered), bestSource(filtered))
@@ -25,6 +27,10 @@ internal fun catalogVideoQuery(
         args.add(search)
     }
     if (recent) filters.add("p.lastPlayedAt > 0")
+    if (hideHidden) filters.add("NOT ${catalogHidden()}")
+    if (resumable) {
+        filters.add("p.positionMs > 0 AND (p.durationMs <= 0 OR p.positionMs + 1500 < p.durationMs)")
+    }
     if (favorites) filters.add("f.identity IS NOT NULL")
     val order = when (sort) {
         VideoSort.NAME -> "v.searchName"
@@ -39,11 +45,7 @@ internal fun catalogVideoQuery(
         ${sourceClause(sources)}
         SELECT v.uri, v.name, v.folderName, v.relativePath, v.volume, v.mimeType,
                v.sizeBytes, v.modifiedAt, v.durationMs, v.width, v.height, v.discoveredAt,
-               CASE WHEN v.hidden OR EXISTS (
-                   SELECT 1 FROM videos h WHERE h.canonicalPath = v.canonicalPath
-                   AND h.sourceKey IN (SELECT sourceKey FROM available)
-                   AND h.outOfScope = 0 AND h.hasNomedia = 1
-               ) THEN 1 ELSE 0 END AS hidden,
+               CASE WHEN ${catalogHidden()} THEN 1 ELSE 0 END AS hidden,
                v.filterReasons,
                COALESCE(p.positionMs, 0) AS positionMs, COALESCE(p.lastPlayedAt, 0) AS lastPlayedAt,
                f.identity IS NOT NULL AS isFavorite
@@ -51,12 +53,13 @@ internal fun catalogVideoQuery(
         LEFT JOIN video_favorites f ON f.identity = COALESCE('path:' || v.canonicalPath, 'uri:' || v.uri)
         WHERE ${filters.joinToString(" AND ")}
         ORDER BY $recentOrder$order $direction, v.searchName ASC, v.uri ASC
+        ${if (resumable) "LIMIT 1" else ""}
         """.trimIndent(),
         args.toTypedArray(),
     )
 }
 
-internal fun catalogFolderQuery(sources: List<String>, includeFilteredFolders: Boolean): SimpleSQLiteQuery {
+internal fun catalogFolderQuery(sources: List<String>, includeFilteredFolders: Boolean, hideHidden: Boolean = false): SimpleSQLiteQuery {
     val visibility = catalogStatus("v", filtered = false)
     val eligible = if (includeFilteredFolders) {
         "(${catalogStatus("v", true)} OR $visibility)"
@@ -68,13 +71,21 @@ internal fun catalogFolderQuery(sources: List<String>, includeFilteredFolders: B
         ${sourceClause(sources)}
         SELECT v.volume, v.relativePath, MIN(v.folderName) AS name,
                SUM(CASE WHEN $visibility AND ${bestSource(filtered = false)} THEN 1 ELSE 0 END) AS count
-        FROM videos v WHERE $eligible
+        FROM videos v WHERE $eligible ${if (hideHidden) "AND NOT ${catalogHidden()}" else ""}
         GROUP BY v.volume, v.relativePath
         ORDER BY name COLLATE NOCASE, v.volume, v.relativePath
         """.trimIndent(),
         sources.toTypedArray(),
     )
 }
+
+private fun catalogHidden() = """
+    (v.hidden OR EXISTS (
+        SELECT 1 FROM videos h WHERE h.canonicalPath = v.canonicalPath
+        AND h.sourceKey IN (SELECT sourceKey FROM available)
+        AND h.outOfScope = 0 AND (h.hidden = 1 OR h.hasNomedia = 1)
+    ))
+""".trimIndent()
 
 private fun sourceClause(sources: List<String>) =
     "WITH available(sourceKey) AS (VALUES ${sources.joinToString(",") { "(?)" }})"

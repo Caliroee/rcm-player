@@ -54,6 +54,7 @@ import androidx.paging.compose.itemKey
 import com.rcm.player.R
 import com.rcm.player.data.MediaAccess
 import com.rcm.player.data.filter.FilterConfig
+import com.rcm.player.settings.HiddenVideoAccess
 import com.rcm.player.data.filter.FilterProfile
 import com.rcm.player.data.filter.FilterReason
 import com.rcm.player.data.filter.ItemOverride
@@ -162,7 +163,10 @@ internal fun MonitoredFoldersContent(
 @Composable
 internal fun CatalogFilterSettings(
     config: FilterConfig,
+    hiddenAccess: HiddenVideoAccess,
     update: ((FilterConfig) -> FilterConfig) -> Unit,
+    onShowHidden: (Boolean) -> Unit,
+    onProtectHidden: (Boolean) -> Unit,
 ) {
     var profileMenu by remember { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -207,8 +211,15 @@ internal fun CatalogFilterSettings(
                 ToggleSetting(
                     title = stringResource(R.string.phase3_show_hidden),
                     description = stringResource(R.string.phase3_show_hidden_info),
-                    checked = config.showHidden,
-                    onChange = { value -> update { it.copy(showHidden = value) } },
+                    checked = config.showHidden && !hiddenAccess.locked,
+                    onChange = onShowHidden,
+                )
+                HorizontalDivider()
+                ToggleSetting(
+                    title = stringResource(R.string.hidden_protect),
+                    description = stringResource(R.string.hidden_protect_info),
+                    checked = hiddenAccess.protected,
+                    onChange = onProtectHidden,
                 )
                 HorizontalDivider()
                 ToggleSetting(
@@ -314,7 +325,7 @@ private fun ThresholdField(value: String, onChange: (String) -> Unit, label: Int
 
 @Composable
 internal fun FilteredVideosContent(model: LibraryViewModel) {
-    val pages = model.filteredVideos.collectAsLazyPagingItems()
+    val pages = remember(model.repository) { model.repository.filteredVideos() }.collectAsLazyPagingItems()
     val scan by model.scanState.collectAsStateWithLifecycle()
     val refresh = pages.loadState.refresh
     val access by model.access.collectAsStateWithLifecycle()

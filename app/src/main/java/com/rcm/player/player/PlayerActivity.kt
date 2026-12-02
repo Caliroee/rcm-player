@@ -69,7 +69,7 @@ class PlayerActivity : ComponentActivity() {
     private var controller by mutableStateOf<MediaController?>(null)
     private var settings by mutableStateOf(AppSettings())
     private var aspect by mutableStateOf(VideoAspect.FIT)
-    private var orientation by mutableStateOf(VideoOrientation.AUTO)
+    private var orientation by mutableStateOf(VideoOrientation.PORTRAIT)
     private var autoAdvance by mutableStateOf(true)
     private var loading by mutableStateOf(true)
     private var openFailure by mutableIntStateOf(0)
@@ -181,7 +181,7 @@ class PlayerActivity : ComponentActivity() {
             ?.takeIf { it.matches(Regex("rcm-frame-[0-9a-f-]{36}\\.png")) }
         resumeAfterQueuePicker = savedInstanceState?.getBoolean(ResumeQueuePickerKey) == true
         autoAdvance = savedInstanceState?.getBoolean(AdvanceStateKey, true) ?: true
-        orientation = savedInstanceState?.getString(OrientationStateKey)?.let(VideoOrientation::fromKey) ?: VideoOrientation.AUTO
+        orientation = VideoOrientation.fromKey(savedInstanceState?.getString(OrientationStateKey))
         pipWasVisible = isInPictureInPictureMode
         pipUiHidden = pipWasVisible
         pictureInPicture.register()
@@ -232,6 +232,7 @@ class PlayerActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme !in PlaybackService.LocalSchemes) return
         setIntent(intent)
+        changeOrientation(VideoOrientation.PORTRAIT)
         queueRequestId = null
         keepExistingQueue = false
         tracePlaybackRequest()
@@ -596,15 +597,10 @@ class PlayerActivity : ComponentActivity() {
 
     private fun applyOrientation() {
         if (!started || pipUiHidden || isInPictureInPictureMode) return
-        val video = controller?.videoSize ?: return
         val requested = when (orientation) {
             VideoOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             VideoOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            VideoOrientation.AUTO -> when {
-                video.width <= 0 || video.height <= 0 -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                video.width * video.pixelWidthHeightRatio > video.height -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            }
+            VideoOrientation.AUTO -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
         }
         if (requestedOrientation != requested) requestedOrientation = requested
     }

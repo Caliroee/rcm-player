@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,11 +16,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.paging.cachedIn
@@ -34,30 +41,39 @@ import com.rcm.player.data.diagnostics.LocalPlaybackDiagnostics
 import com.rcm.player.data.filter.FilterConfig
 import com.rcm.player.data.filter.ItemOverride
 import com.rcm.player.player.PlayerActivity
+import com.rcm.player.player.readablePlaybackUri
 import com.rcm.player.performance.PerformancePolicy
 import com.rcm.player.scan.CatalogRescanWorker
 import com.rcm.player.settings.AppSettings
+import com.rcm.player.settings.HiddenVideoAccess
 import com.rcm.player.settings.SettingsRepository
 import com.rcm.player.settings.SettingsBackup
 import com.rcm.player.settings.InvalidSettingsBackupException
 import com.rcm.player.settings.UnsupportedSettingsBackupVersionException
 import com.rcm.player.settings.currentMediaAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as RcmApplication
+    private var resumeRequests by mutableIntStateOf(0)
+    private var shortcutJob: Job? = null
     private var hasRequestedAccess = false
     private var hadAllFilesAccess = false
     private val library by viewModels<LibraryViewModel> {
@@ -97,18 +113,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val hiddenAuthentication = HiddenVideoAuthentication(this, ::completeHiddenAction)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         hasRequestedAccess = savedInstanceState?.getBoolean(REQUESTED_ACCESS) ?: false
+        hiddenAuthentication.restore(savedInstanceState)
         hadAllFilesAccess = allFilesGranted()
         updateMediaAccess()
         CatalogRescanWorker.schedule(this)
         setContent {
             val settings = library.settings.collectAsStateWithLifecycle().value
+            val hiddenAccess by app.settingsRepository.hiddenAccess.collectAsState(HiddenVideoAccess())
             RcmTheme(settings) {
                 val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 SideEffect {
+                    val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
+                    if (!hiddenAccess.authenticated && window.attributes.flags and secureFlag != 0) {
+                        window.clearFlags(secureFlag)
+                    }
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = lightSystemBars
                         isAppearanceLightNavigationBars = lightSystemBars
@@ -117,10 +141,17 @@ class MainActivity : ComponentActivity() {
                 LibraryScreen(
                     model = library,
                     settings = settings,
+                    hiddenAccess = hiddenAccess,
+                    resumeRequests = resumeRequests,
+                    onShowHidden = { visible -> changeHiddenVisibility(visible, hiddenAccess) },
+                    onProtectHidden = { enabled ->
+                        hiddenAuthentication.request(if (enabled) HiddenAction.ENABLE else HiddenAction.DISABLE)
+                    },
                     onRequestAccess = ::requestVideoAccess,
                     onPickVideo = ::pickVideo,
                     onPickFolder = ::pickFolder,
                     onPlay = { item ->
+                        shortcutJob?.cancel()
                         startActivity(
                             PlayerActivity.intent(this, Uri.parse(item.uri)),
                         )
@@ -128,6 +159,25 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        lifecycleScope.launch(Dispatchers.IO) { applicationContext.publishContinueWatchingShortcut() }
+        if (savedInstanceState == null) handleShortcut(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcut(intent)
+    }
+
+    override fun onStop() {
+        app.settingsRepository.lockHiddenVideos()
+        shortcutJob?.cancel()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        hiddenAuthentication.cancel()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -143,6 +193,51 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(REQUESTED_ACCESS, hasRequestedAccess)
+        hiddenAuthentication.save(outState)
+    }
+
+    private fun handleShortcut(intent: Intent) {
+        if (intent.action != ContinueWatchingAction) return
+        shortcutJob?.cancel()
+        resumeRequests++
+        shortcutJob = lifecycleScope.launch {
+            if (app.settingsRepository.settings.first().privateMode) return@launch
+            val video = app.videoRepository.resumeCandidate() ?: return@launch
+            val uri = Uri.parse(video.uri)
+            if (withContext(Dispatchers.IO) { readablePlaybackUri(uri) }) {
+                startActivity(PlayerActivity.intent(this@MainActivity, uri))
+            }
+        }
+    }
+
+    private fun changeHiddenVisibility(visible: Boolean, access: HiddenVideoAccess) {
+        if (!access.ready) return
+        if (visible && access.locked) {
+            hiddenAuthentication.request(HiddenAction.SHOW)
+        } else {
+            if (!visible) app.settingsRepository.lockHiddenVideos()
+            library.updateFilter { it.copy(showHidden = visible) }
+        }
+    }
+
+    private fun completeHiddenAction(action: HiddenAction) {
+        val preferences = app.settingsRepository
+        lifecycleScope.launch {
+            try {
+                when (action) {
+                    HiddenAction.SHOW -> {
+                        preferences.update { current -> current.copy(filterConfig = current.filterConfig.copy(showHidden = true)) }
+                        lifecycle.withResumed {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            preferences.unlockHiddenVideos()
+                        }
+                    }
+                    HiddenAction.ENABLE, HiddenAction.DISABLE -> preferences.setHiddenProtection(action == HiddenAction.ENABLE)
+                }
+            } catch (_: IOException) {
+                Toast.makeText(this@MainActivity, R.string.hidden_auth_save_failed, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun requestVideoAccess() {
@@ -240,7 +335,6 @@ internal class LibraryViewModel(
     private val fileMessages = Channel<FileFeedback>(Channel.BUFFERED)
     val fileFeedback = fileMessages.receiveAsFlow()
     val monitoredFolders = repository.monitoredFolders
-    val filteredVideos = repository.filteredVideos().cachedIn(viewModelScope)
     val settings = preferences.settings.stateIn(
         viewModelScope, SharingStarted.Eagerly, AppSettings(),
     )

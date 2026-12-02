@@ -16,13 +16,41 @@ import com.rcm.player.data.filter.FilterProfile
 import com.rcm.player.performance.PerformanceProfile
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "rcm_preferences")
 
+internal data class HiddenVideoAccess(
+    val protected: Boolean = false,
+    val authenticated: Boolean = false,
+    val ready: Boolean = false,
+) {
+    val locked: Boolean get() = !ready || protected && !authenticated
+}
+
 class SettingsRepository(context: Context) {
     private val dataStore = context.applicationContext.settingsDataStore
+    private val hiddenAuthentication = MutableStateFlow(false)
+
+    internal val hiddenAccess: Flow<HiddenVideoAccess> = combine(
+        dataStore.data.map { it[Keys.protectHidden] ?: false }.catch { error ->
+            if (error is IOException) emit(true) else throw error
+        },
+        hiddenAuthentication,
+    ) { enabled, authenticated -> HiddenVideoAccess(enabled, authenticated, ready = true) }
+
+    internal fun unlockHiddenVideos() { hiddenAuthentication.value = true }
+
+    internal fun lockHiddenVideos() { hiddenAuthentication.value = false }
+
+    internal suspend fun setHiddenProtection(enabled: Boolean) {
+        lockHiddenVideos()
+        // A proteção pertence ao dispositivo e fica fora do backup JSON.
+        dataStore.edit { it[Keys.protectHidden] = enabled }
+    }
 
     val settings: Flow<AppSettings> = dataStore.data
         .catch { exception ->
@@ -112,6 +140,7 @@ class SettingsRepository(context: Context) {
 
     private object Keys {
         val theme = stringPreferencesKey("theme")
+        val protectHidden = booleanPreferencesKey("protect_hidden_videos")
         val grid = booleanPreferencesKey("library_grid")
         val sort = stringPreferencesKey("library_sort")
         val ascending = booleanPreferencesKey("library_ascending")

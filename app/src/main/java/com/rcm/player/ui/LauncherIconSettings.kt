@@ -108,6 +108,7 @@ internal fun LauncherIconSettings() {
                                         val result = withContext(Dispatchers.IO) {
                                             try {
                                                 context.applyLauncherIcon(option)
+                                                context.publishContinueWatchingShortcut(option.component(context), option.resource)
                                                 true
                                             } catch (_: RuntimeException) {
                                                 false
