@@ -1,5 +1,11 @@
 # Histórico de versões do RCM Player
 
+## Em desenvolvimento · 5.6
+
+- O player diferencia limites de codec, falhas do decodificador, problemas de áudio e contêiner ilegível. Na tela de erro, é possível consultar detalhes, tentar por software quando aplicável e encaminhar URLs `content://` a outro app de vídeo pelo Android.
+- **Opções do player → Salvar quadro** exporta a imagem do vídeo em PNG pelo seletor de arquivos. O teclado aceita **Espaço/K** para reproduzir ou pausar e **J/L** para retroceder ou avançar.
+- Fechar o player encerra o serviço de reprodução. No encerramento, ele libera e descarta as referências ao player, à sessão e ao marcador A–B. O LeakCanary continua acompanhando o serviço na edição debug. [Validação da 5.6](docs/TESTES.md#sub-etapa-56)
+
 ## 1.1.0-dev.2
 
 Prévia assinada das etapas 5.1 a 5.5. As novidades desta publicação são as etapas 5.4 e 5.5. [Baixar no GitHub](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2) · [Comparar com a prévia anterior](https://github.com/Caliroee/rcm-player/compare/v1.1.0-dev...v1.1.0-dev.2)

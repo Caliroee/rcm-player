@@ -73,7 +73,7 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ## Fase 5 · Ampliações
 
-A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A próxima sub-etapa é a 5.6. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
+A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A 5.6 cobre as mudanças do player e a checagem no POCO. A 5.6.1 cobre o aceite em aparelho antigo no Galaxy J7. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 
 | Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |
@@ -82,7 +82,8 @@ A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. A próxima sub-eta
 | 5.3 · P1 | Gestão de arquivos | Concluída na versão de teste. Seleção múltipla, compartilhamento, renomeação, lixeira ou exclusão conforme a fonte e detalhes de arquivo e faixas. [Validação](TESTES.md#sub-etapa-53) |
 | 5.4 · P1 | Controles do player | Repetição A–B, fila da sessão e prévia na barra em aparelhos compatíveis. [Validação](TESTES.md#sub-etapa-54) |
 | 5.5 · P1 | Áudio, legendas e ícone | Sincronização de legendas, reforço de volume com aviso de distorção e seletor do ícone adaptativo RcM. [Validação](TESTES.md#sub-etapa-55) |
-| 5.6 · P1 | Compatibilidade | Ações para codecs indisponíveis, captura de quadro e testes com teclas de mídia, teclado, controle remoto e Bluetooth. |
+| 5.6 · P1 | Player e POCO | Ações para erros de codecs, exportação de quadro, teclado e comandos de mídia pela sessão. [Validação](TESTES.md#sub-etapa-56) |
+| 5.6.1 · P1 | Galaxy J7 | Confirmar modelo, versão do Android e ABI. Rodar uma passada de instalação, reprodução, busca, legendas e exportação de quadro. Registrar os codecs e controles que o aparelho aceita. |
 | 5.7 · P2 | Acesso rápido e privacidade | Atalho **Continuar assistindo** e proteção de **Mostrar vídeos ocultos** por biometria ou PIN. |
 | 5.8 · P2 | Codecs adicionais | Avaliar a extensão FFmpeg em uma variante `full`, incluindo compilação, licenças, tamanho e formatos suportados. |
 

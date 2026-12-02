@@ -269,4 +269,14 @@ Na publicação da prévia `v1.1.0-dev`, o APK de 3.556.007 bytes passou na veri
 
 O APK de distribuição `1.1.0-dev.2` tem 3.666.879 bytes e código de versão 7. O `apksigner` validou os esquemas V2 e V3 e confirmou o certificado da prévia anterior. A compilação de distribuição, a compilação debug e os sete testes focados passaram na publicação. [APK e SHA-256 da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 
+## Sub-etapa 5.6
+
+- `assembleDebug` e nove testes focados passaram, incluindo a classificação de erros. O POCO mostrou `ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED` e seus detalhes ao abrir uma amostra sintética sem contêiner. O teste de decodificação por software com um codec realmente indisponível fica para a matriz de compatibilidade.
+- No POCO, **K** pausou, **L** avançou 10 s e **J** recuou 10 s. Eventos de mídia do Android iniciaram, pausaram, avançaram e retrocederam. O teste usou os eventos do Android enviados por ADB. Fones e controles físicos ficam no checklist.
+- **Salvar quadro** gravou um PNG válido de 1.830 × 1.220 na pasta de testes, a partir de um H.264 sintético. A captura usa a superfície do vídeo com até 1.920 pixels no maior lado e o seletor de destino do Android. [PixelCopy](https://developer.android.com/reference/android/view/PixelCopy)
+- A checagem encontrou o `PlaybackService` iniciado mesmo após voltar do player. Depois da correção, o serviço saiu da lista de serviços ativos ao voltar de uma reprodução H.264. O log filtrado ficou sem exceção fatal.
+- Os 16 registros iniciais do LeakCanary tinham uma única assinatura de biblioteca no campo `ResourcesImpl.mAppContext` do HyperOS. Eram 12 ocorrências de `SystemJobService` e 4 de `PlaybackService`. A leitura final registrou mais uma do agendador, totalizando 17, e zero assinaturas classificadas como vazamento do app. A correção atua no ciclo de vida do player. A referência do fabricante pode continuar sendo registrada pelo diagnóstico. [Rastro conhecido no LeakCanary](https://github.com/square/leakcanary/blob/v2.14/shark-android/src/main/java/shark/AndroidReferenceMatchers.kt#L1435-L1454)
+
+O teste de compatibilidade no Galaxy J7 está reservado à 5.6.1. [Roadmap](ROADMAP.md#fase-5--ampliações)
+
 **— RcM**

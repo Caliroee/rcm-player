@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**5.5 concluída · Prévia assinada v1.1.0-dev.2 · v1.0.0 estável (100%)**
+**5.6 concluída no POCO · 5.6.1 pendente no Galaxy J7 · v1.0.0 estável (100%)**
 
 ## Feito
 
@@ -18,6 +18,7 @@
 - A prévia assinada das etapas 5.1 a 5.5 está disponível no GitHub. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
 - A 5.4 adicionou repetição A–B, fila de reprodução e prévia na barra. Build debug verde, 3 testes focados e uma passada no POCO com os três controles. [Validação da 5.4](TESTES.md#sub-etapa-54)
 - A 5.5 adicionou sincronização de legendas, reforço de volume e seletor com os três ícones adaptativos RcM. Build debug, sete testes e uma passada no POCO. [Validação da 5.5](TESTES.md#sub-etapa-55)
+- A 5.6 adicionou tratamento de erro do player, exportação de quadro, atalhos e limpeza das referências de reprodução. [Validação da 5.6](TESTES.md#sub-etapa-56)
 
 ## Falta
 
@@ -32,11 +33,12 @@
 - O vermelho do Brand Impact foi conferido pelo token `#FA124E` no código. A comparação numérica pela captura com perfil ICC do POCO ficou inconclusiva.
 - Na 5.2, o LeakCanary registrou no POCO zero vazamentos classificados como código do app e uma retenção de 1.029 bytes ligada ao Android do fabricante. [Diagnóstico](TESTES.md#sub-etapa-52)
 - Na 5.5, as 14 ocorrências do LeakCanary apontaram para `ResourcesImpl.mAppContext` do fabricante, com zero assinaturas classificadas como vazamento do app. A precisão visual das legendas e o ganho em outras saídas ficam no checklist. [Diagnóstico](TESTES.md#sub-etapa-55)
+- Na 5.6, o serviço que permanecia iniciado após sair do player passou a encerrar no POCO. O LeakCanary registrou 17 ocorrências acumuladas da mesma referência do HyperOS, com zero assinaturas classificadas como vazamento do app. [Validação](TESTES.md#sub-etapa-56)
 - Em gestão de arquivos, as rotas de escrita do Android 8–10 e de provedores SAF ficaram fora da passada física. A edição depende das permissões concedidas pelo Android e das capacidades do provedor.
 
 ## Próximo passo exato
 
-Após receber **continue**, iniciar apenas a **5.6**. Conferir o tratamento de erro de codec no player e os pontos de entrada para captura de quadro e comandos de mídia externos. Usar **RcM** na autoria dos commits, pull requests e entregáveis do projeto.
+Após receber **continue**, iniciar apenas a **5.6.1**. Conectar o Galaxy J7 por USB e confirmar modelo, API e ABI. A instalação requer Android 8.0 ou posterior. Se for compatível, instalar o APK de teste e rodar a passada curta do roadmap. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
 
 ## Ideias futuras
 

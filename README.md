@@ -75,9 +75,11 @@ Durante a reprodução, **Legendas → Sincronizar legendas** ajusta o tempo da 
 
 O HyperOS pode voltar à tela inicial ao aplicar o ícone. Nesse caso, reabra o RCM Player pelo ícone escolhido na gaveta.
 
+No código posterior à prévia, a 5.6 acrescentou ações para erros de codec, exportação de quadros em PNG e atalhos **Espaço/K** e **J/L**. [Validação da 5.6 no POCO](docs/TESTES.md#sub-etapa-56)
+
 ### O que ainda mudará
 
-- **5.6** Ações para codecs indisponíveis, captura de quadro e testes de controles externos.
+- **5.6.1** Aceite no Galaxy J7, começando pela versão do Android e a instalação.
 - **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
 
 ## Stack
