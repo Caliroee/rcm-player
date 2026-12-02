@@ -111,7 +111,7 @@ internal enum class VideoOrientation(@StringRes val label: Int) {
 }
 
 internal enum class PlayerPanel {
-    MORE, AUDIO, SUBTITLES, SPEED, MODES, ORIENTATION, ASPECT, SLEEP, DETAILS, SEGMENT, QUEUE
+    MORE, AUDIO, SUBTITLES, SPEED, MODES, ORIENTATION, ASPECT, SLEEP, DETAILS, SEGMENT, QUEUE, SUBTITLE_SYNC, VOLUME_BOOST
 }
 
 internal data class PlayerUiState(
@@ -163,6 +163,7 @@ internal fun PlayerScreen(
     orientation: VideoOrientation,
     autoAdvance: Boolean,
     segment: PlaybackSegment?,
+    adjustments: PlaybackAdjustments,
     loading: Boolean,
     @StringRes openFailure: Int,
     pipSupported: Boolean,
@@ -175,6 +176,7 @@ internal fun PlayerScreen(
     onChooseSubtitle: () -> Unit,
     onAddToQueue: () -> Unit,
     onSegment: (SegmentAction) -> Unit,
+    onAdjustment: (PlaybackAdjustment, Int) -> Unit,
     onRetry: (Boolean) -> Unit,
     onControlsVisible: (Boolean) -> Unit,
     onPictureInPicture: () -> Unit,
@@ -360,6 +362,7 @@ internal fun PlayerScreen(
                 orientation = orientation,
                 autoAdvance = autoAdvance,
                 segment = segment?.takeIf { loop -> loop.mediaId == state.id },
+                adjustments = adjustments,
                 sleepAt = sleepAt,
                 player = controller,
                 onShow = { panel = it },
@@ -370,6 +373,7 @@ internal fun PlayerScreen(
                 onChooseSubtitle = onChooseSubtitle,
                 onAddToQueue = onAddToQueue,
                 onSegment = onSegment,
+                onAdjustment = onAdjustment,
                 onAutoAdvance = onAutoAdvance,
                 onSpeed = { controller.setPlaybackSpeed(it) },
                 onRepeat = { repeat, shuffle -> controller.repeatMode = repeat; controller.shuffleModeEnabled = shuffle },

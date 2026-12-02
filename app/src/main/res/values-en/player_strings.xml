@@ -86,4 +86,17 @@
     <string name="player_queue_shuffle">Shuffle is on. The playback order may change.</string>
     <string name="player_queue_no_additions">The selected videos are already in the queue or could not be opened.</string>
     <string name="player_seek_preview">Frame preview</string>
+    <string name="player_subtitle_sync">Subtitle sync</string>
+    <string name="player_subtitle_sync_earlier">%1$s s earlier</string>
+    <string name="player_subtitle_sync_later">%1$s s later</string>
+    <string name="player_subtitle_sync_zero">No adjustment</string>
+    <string name="player_subtitle_sync_help">Adjust by up to 5 s in either direction. Your choice applies during this playback session.</string>
+    <string name="player_subtitle_sync_unavailable">Select a subtitle track on a seekable video.</string>
+    <string name="player_subtitle_sync_reset">Reset</string>
+    <string name="player_subtitle_sync_apply">Apply</string>
+    <string name="player_volume_boost">Volume boost</string>
+    <string name="player_volume_boost_warning">Above 100%, audio may distort and become too loud, especially on headphones. Start at a low volume.</string>
+    <string name="player_volume_boost_select_audio">Select an audio track to use volume boost.</string>
+    <string name="player_volume_boost_unavailable">Volume boost is unavailable on this audio output.</string>
+    <string name="player_volume_boost_value">%1$d%%</string>
 </resources>

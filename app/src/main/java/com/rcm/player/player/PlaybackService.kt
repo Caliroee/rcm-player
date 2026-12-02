@@ -17,9 +17,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -59,6 +59,18 @@ class PlaybackService : MediaSessionService() {
     private var autoAdvance = true
     private var segment: PlaybackSegment? = null
     private var segmentEndMessage: PlayerMessage? = null
+    private val volumeBoost = SessionVolumeBoost()
+
+    @Volatile
+    private var subtitleDelayMs = 0
+
+    private val audioSessionListener = object : AnalyticsListener {
+        override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
+            val previous = volumeBoost.percent
+            volumeBoost.setAudioSession(audioSessionId)
+            if (previous != volumeBoost.percent) publishPlaybackAdjustments()
+        }
+    }
 
     @Volatile
     private var softwareDecoderPreferred = false
@@ -70,7 +82,7 @@ class PlaybackService : MediaSessionService() {
                 if (softwareDecoderPreferred) !it.softwareOnly else !it.hardwareAccelerated
             }
         }
-        val renderers = DefaultRenderersFactory(this)
+        val renderers = SubtitleRenderersFactory(this) { subtitleDelayMs }
             .setMediaCodecSelector(codecSelector)
             .setEnableDecoderFallback(true)
         val localData = DefaultDataSource.Factory(this)
@@ -87,6 +99,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         player.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
         player.addListener(playbackListener)
+        player.addAnalyticsListener(audioSessionListener)
         val sessionActivity = PendingIntent.getActivity(
             this, 0, PlayerActivity.resumeIntent(this), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -126,6 +139,8 @@ class PlaybackService : MediaSessionService() {
         segmentEndMessage?.cancel()
         scope.cancel()
         player.removeListener(playbackListener)
+        player.removeAnalyticsListener(audioSessionListener)
+        volumeBoost.release()
         session.release()
         player.release()
         super.onDestroy()
@@ -270,6 +285,10 @@ class PlaybackService : MediaSessionService() {
                 val result = if (editSegment(args)) SessionResult.RESULT_SUCCESS else SessionResult.RESULT_ERROR_BAD_VALUE
                 return Futures.immediateFuture(SessionResult(result))
             }
+            if (args.containsKey(SubtitleDelayKey) || args.containsKey(VolumeBoostKey)) {
+                val result = if (editPlaybackAdjustment(args)) SessionResult.RESULT_SUCCESS else SessionResult.RESULT_ERROR_BAD_VALUE
+                return Futures.immediateFuture(SessionResult(result))
+            }
             if (args.getBoolean(RetrySoftwareKey)) {
                 softwareDecoderPreferred = true
                 player.stop()
@@ -313,13 +332,7 @@ class PlaybackService : MediaSessionService() {
         segmentEndMessage = null
         segment = value
         updateAutomaticAdvance()
-        session.setSessionExtras(Bundle().apply {
-            if (value != null) {
-                putString(MediaKey, value.mediaId)
-                putLong(SegmentStartKey, value.startMs)
-                value.endMs?.let { putLong(SegmentEndKey, it) }
-            }
-        })
+        publishPlaybackAdjustments()
         val end = value?.endMs ?: return
         segmentEndMessage = player.createMessage { _, _ ->
             if (segment == value && player.currentMediaItem?.mediaId == value.mediaId) player.seekTo(value.startMs)
@@ -330,6 +343,41 @@ class PlaybackService : MediaSessionService() {
         if (value.excludes(player.currentPosition)) player.seekTo(value.startMs)
     }
 
+    private fun editPlaybackAdjustment(args: Bundle): Boolean {
+        if (activeId == null || args.getString(MediaKey) != activeId) return false
+        if (args.containsKey(SubtitleDelayKey)) {
+            val delay = args.getInt(SubtitleDelayKey)
+            if (!supportsSubtitleDelay(delay) || !player.isCurrentMediaItemSeekable ||
+                !player.currentTracks.isTypeSelected(C.TRACK_TYPE_TEXT)
+            ) return false
+            if (subtitleDelayMs != delay) {
+                subtitleDelayMs = delay
+                // Descarta legendas calculadas com o relógio anterior.
+                player.seekTo(player.currentPosition)
+            }
+        } else {
+            val percent = args.getInt(VolumeBoostKey)
+            val hasAudio = player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
+            val applied = (hasAudio || percent == NormalVolumePercent) && volumeBoost.apply(player.audioSessionId, percent)
+            publishPlaybackAdjustments()
+            return applied
+        }
+        publishPlaybackAdjustments()
+        return true
+    }
+
+    private fun publishPlaybackAdjustments() {
+        session.setSessionExtras(Bundle().apply {
+            segment?.let { loop ->
+                putString(MediaKey, loop.mediaId)
+                putLong(SegmentStartKey, loop.startMs)
+                loop.endMs?.let { putLong(SegmentEndKey, it) }
+            }
+            putInt(SubtitleDelayKey, subtitleDelayMs)
+            putInt(VolumeBoostKey, volumeBoost.percent)
+        })
+    }
+
     private fun updateAutomaticAdvance() {
         player.setPauseAtEndOfMediaItems(!autoAdvance || segment?.endMs != null)
     }
@@ -337,7 +385,10 @@ class PlaybackService : MediaSessionService() {
     private fun closePlayback() {
         saveCurrentProgress()
         player.pause()
+        subtitleDelayMs = 0
+        volumeBoost.release()
         player.clearMediaItems()
+        publishPlaybackAdjustments()
     }
 
     private fun enforceBackgroundPreference() {
@@ -425,6 +476,8 @@ class PlaybackService : MediaSessionService() {
         internal const val SegmentPositionKey = "segmentPosition"
         internal const val SegmentStartKey = "segmentStart"
         internal const val SegmentEndKey = "segmentEnd"
+        internal const val SubtitleDelayKey = "subtitleDelayMs"
+        internal const val VolumeBoostKey = "volumeBoostPercent"
         internal const val AspectKey = "aspect"
         internal const val AudioKey = "audio"
         internal const val TextKey = "text"

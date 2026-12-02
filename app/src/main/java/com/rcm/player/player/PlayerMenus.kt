@@ -15,19 +15,28 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.rcm.player.R
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val PlayerSpeeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 3.5f, 4f)
 
@@ -39,6 +48,7 @@ internal fun PlayerMenu(
     orientation: VideoOrientation,
     autoAdvance: Boolean,
     segment: PlaybackSegment?,
+    adjustments: PlaybackAdjustments,
     sleepAt: Long,
     player: Player,
     onShow: (PlayerPanel) -> Unit,
@@ -49,6 +59,7 @@ internal fun PlayerMenu(
     onChooseSubtitle: () -> Unit,
     onAddToQueue: () -> Unit,
     onSegment: (SegmentAction) -> Unit,
+    onAdjustment: (PlaybackAdjustment, Int) -> Unit,
     onAutoAdvance: (Boolean) -> Unit,
     onSpeed: (Float) -> Unit,
     onRepeat: (Int, Boolean) -> Unit,
@@ -70,6 +81,8 @@ internal fun PlayerMenu(
         PlayerPanel.DETAILS -> R.string.player_details
         PlayerPanel.SEGMENT -> R.string.player_segment
         PlayerPanel.QUEUE -> R.string.player_queue
+        PlayerPanel.SUBTITLE_SYNC -> R.string.player_subtitle_sync
+        PlayerPanel.VOLUME_BOOST -> R.string.player_volume_boost
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -88,8 +101,12 @@ internal fun PlayerMenu(
                         MenuRow(R.string.player_sleep) { onShow(PlayerPanel.SLEEP) }
                         MenuRow(R.string.player_details) { onShow(PlayerPanel.DETAILS) }
                     }
-                    PlayerPanel.AUDIO -> TrackOptions(state, C.TRACK_TYPE_AUDIO, onDismiss, onTrack)
+                    PlayerPanel.AUDIO -> {
+                        MenuRow(R.string.player_volume_boost) { onShow(PlayerPanel.VOLUME_BOOST) }
+                        TrackOptions(state, C.TRACK_TYPE_AUDIO, onDismiss, onTrack)
+                    }
                     PlayerPanel.SUBTITLES -> {
+                        MenuRow(R.string.player_subtitle_sync) { onShow(PlayerPanel.SUBTITLE_SYNC) }
                         TrackOptions(state, C.TRACK_TYPE_TEXT, onDismiss, onTrack)
                         MenuRow(R.string.player_subtitle_open) { onDismiss(); onChooseSubtitle() }
                         Text(
@@ -133,11 +150,69 @@ internal fun PlayerMenu(
                     PlayerPanel.DETAILS -> PlayerDetails(state)
                     PlayerPanel.SEGMENT -> SegmentOptions(state.seekable, segment, onSegment)
                     PlayerPanel.QUEUE -> Unit
+                    PlayerPanel.SUBTITLE_SYNC -> SubtitleSyncOptions(
+                        adjustments.subtitleDelayMs,
+                        state.seekable && state.tracks.isTypeSelected(C.TRACK_TYPE_TEXT),
+                        onApply = { onAdjustment(PlaybackAdjustment.SUBTITLE_SYNC, it) },
+                    )
+                    PlayerPanel.VOLUME_BOOST -> VolumeBoostOptions(
+                        adjustments.volumePercent,
+                        state.tracks.isTypeSelected(C.TRACK_TYPE_AUDIO),
+                        onApply = { onAdjustment(PlaybackAdjustment.VOLUME_BOOST, it) },
+                    )
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.player_close)) } },
     )
+}
+
+@Composable
+private fun SubtitleSyncOptions(delayMs: Int, enabled: Boolean, onApply: (Int) -> Unit) {
+    if (!enabled) {
+        Text(stringResource(R.string.player_subtitle_sync_unavailable))
+        return
+    }
+    var draft by rememberSaveable(delayMs) { mutableIntStateOf(delayMs) }
+    val limit = SubtitleSyncLimitMs / SubtitleSyncStepMs
+    val title = stringResource(R.string.player_subtitle_sync)
+    val status = when {
+        draft < 0 -> stringResource(R.string.player_subtitle_sync_earlier, localizedNumber(-draft / 1000f))
+        draft > 0 -> stringResource(R.string.player_subtitle_sync_later, localizedNumber(draft / 1000f))
+        else -> stringResource(R.string.player_subtitle_sync_zero)
+    }
+    Text(status, style = MaterialTheme.typography.titleSmall)
+    Slider(
+        value = (draft / SubtitleSyncStepMs).toFloat(),
+        onValueChange = { draft = it.roundToInt() * SubtitleSyncStepMs },
+        valueRange = -limit.toFloat()..limit.toFloat(),
+        steps = 2 * limit - 1,
+        modifier = Modifier.semantics { contentDescription = title; stateDescription = status },
+    )
+    Text(stringResource(R.string.player_subtitle_sync_help), style = MaterialTheme.typography.bodySmall)
+    FlowRow {
+        TextButton(enabled = draft != 0, onClick = { draft = 0 }) {
+            Text(stringResource(R.string.player_subtitle_sync_reset))
+        }
+        TextButton(enabled = draft != delayMs, onClick = { onApply(draft) }) {
+            Text(stringResource(R.string.player_subtitle_sync_apply))
+        }
+    }
+}
+
+@Composable
+private fun VolumeBoostOptions(percent: Int, hasAudio: Boolean, onApply: (Int) -> Unit) {
+    Text(stringResource(R.string.player_volume_boost_warning), style = MaterialTheme.typography.bodyMedium)
+    if (!hasAudio) Text(
+        stringResource(R.string.player_volume_boost_select_audio),
+        modifier = Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    for (value in NormalVolumePercent..MaxVolumePercent step 25) {
+        if (hasAudio || value == NormalVolumePercent) {
+            PlayerChoice(stringResource(R.string.player_volume_boost_value, value), percent == value) { onApply(value) }
+        }
+    }
 }
 
 @Composable

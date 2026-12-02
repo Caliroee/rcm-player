@@ -86,4 +86,17 @@
     <string name="player_queue_shuffle">O modo aleatório está ativo. A ordem de reprodução pode mudar.</string>
     <string name="player_queue_no_additions">Os vídeos selecionados já estão na fila ou não puderam ser abertos.</string>
     <string name="player_seek_preview">Prévia do quadro</string>
+    <string name="player_subtitle_sync">Sincronizar legendas</string>
+    <string name="player_subtitle_sync_earlier">%1$s s mais cedo</string>
+    <string name="player_subtitle_sync_later">%1$s s mais tarde</string>
+    <string name="player_subtitle_sync_zero">Sem ajuste</string>
+    <string name="player_subtitle_sync_help">Ajuste de até 5 s para cada lado. A seleção vale durante a sessão de reprodução.</string>
+    <string name="player_subtitle_sync_unavailable">Selecione uma legenda em um vídeo que permita avanço e retrocesso.</string>
+    <string name="player_subtitle_sync_reset">Zerar</string>
+    <string name="player_subtitle_sync_apply">Aplicar</string>
+    <string name="player_volume_boost">Reforço de volume</string>
+    <string name="player_volume_boost_warning">Acima de 100%, o áudio pode distorcer e ficar alto demais, principalmente em fones. Comece com volume baixo.</string>
+    <string name="player_volume_boost_select_audio">Selecione uma faixa de áudio para usar o reforço.</string>
+    <string name="player_volume_boost_unavailable">O reforço de volume está indisponível nesta saída de áudio.</string>
+    <string name="player_volume_boost_value">%1$d%%</string>
 </resources>

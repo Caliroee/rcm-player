@@ -66,6 +66,7 @@ class PlayerActivity : ComponentActivity() {
     private var loading by mutableStateOf(true)
     private var openFailure by mutableIntStateOf(0)
     private var segment by mutableStateOf<PlaybackSegment?>(null)
+    private var adjustments by mutableStateOf(PlaybackAdjustments())
     private var pipUiHidden by mutableStateOf(false)
     private var pipWasVisible = false
     private var started = false
@@ -162,6 +163,7 @@ class PlayerActivity : ComponentActivity() {
                     pipSupported = pictureInPicture.supported,
                     pipUiHidden = pipUiHidden,
                     segment = segment,
+                    adjustments = adjustments,
                     onClose = ::finish,
                     onAspect = ::changeAspect,
                     onOrientation = ::changeOrientation,
@@ -170,6 +172,7 @@ class PlayerActivity : ComponentActivity() {
                     onChooseSubtitle = ::openSubtitlePicker,
                     onAddToQueue = ::openQueuePicker,
                     onSegment = ::changeSegment,
+                    onAdjustment = ::changeAdjustment,
                     onRetry = ::retry,
                     onControlsVisible = ::setSystemBarsVisible,
                     onPictureInPicture = ::enterPictureInPicture,
@@ -304,7 +307,7 @@ class PlayerActivity : ComponentActivity() {
         val sessionToken = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, sessionToken).setListener(object : MediaController.Listener {
             override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
-                if (this@PlayerActivity.controller === controller) segment = readSegment(extras)
+                if (this@PlayerActivity.controller === controller) readPlaybackAdjustments(extras)
             }
 
             override fun onDisconnected(controller: MediaController) {
@@ -324,7 +327,7 @@ class PlayerActivity : ComponentActivity() {
                 return@addListener
             }
             controller = resolved
-            segment = readSegment(resolved.sessionExtras)
+            readPlaybackAdjustments(resolved.sessionExtras)
             resolved.addListener(playerEvents)
             setVideoOutputAvailable(started || isInPictureInPictureMode)
             if ((keepExistingQueue || intent.action == ResumePlaybackAction) && resolved.currentMediaItem != null) {
@@ -536,6 +539,31 @@ class PlayerActivity : ComponentActivity() {
         val start = extras.getLong(PlaybackService.SegmentStartKey, C.TIME_UNSET).takeIf { it >= 0 } ?: return null
         val end = extras.getLong(PlaybackService.SegmentEndKey, C.TIME_UNSET).takeIf { it > start }
         return PlaybackSegment(id, start, end)
+    }
+
+    private fun readPlaybackAdjustments(extras: Bundle) {
+        segment = readSegment(extras)
+        adjustments = PlaybackAdjustments(
+            subtitleDelayMs = extras.getInt(PlaybackService.SubtitleDelayKey),
+            volumePercent = extras.getInt(PlaybackService.VolumeBoostKey, NormalVolumePercent),
+        )
+    }
+
+    private fun changeAdjustment(adjustment: PlaybackAdjustment, value: Int) {
+        val player = controller ?: return
+        val id = player.currentMediaItem?.mediaId ?: return
+        val subtitle = adjustment == PlaybackAdjustment.SUBTITLE_SYNC
+        val key = if (subtitle) PlaybackService.SubtitleDelayKey else PlaybackService.VolumeBoostKey
+        val message = if (subtitle) R.string.player_subtitle_sync_unavailable else R.string.player_volume_boost_unavailable
+        val result = player.sendCustomCommand(PlaybackService.ConfigurePlayback, Bundle().apply {
+            putString(PlaybackService.MediaKey, id)
+            putInt(key, value)
+        })
+        result.addListener({
+            if (!isDestroyed && controller === player && player.currentMediaItem?.mediaId == id &&
+                runCatching { result.get().resultCode }.getOrNull() != SessionResult.RESULT_SUCCESS
+            ) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }, ContextCompat.getMainExecutor(this))
     }
 
     private suspend fun resumeAfterPicker(mediaId: String) = lifecycle.withResumed {
