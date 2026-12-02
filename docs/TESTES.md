@@ -291,4 +291,11 @@ Galaxy J7 Prime2 (SM-G611MT), Android 9 (API 28), ABI principal `armeabi-v7a` e 
 
 A tecla **K** pausou o H.264. Os eventos de mídia do Android reproduziram e pausaram. **Salvar quadro** produziu um PNG válido de 1.620 × 1.080 em `Movies/_teste_player/RCM_J7_561`. Ao voltar, o serviço saiu da lista de serviços ativos. O log filtrado ficou sem exceção fatal.
 
+## Sub-etapa 5.7
+
+- `assembleDebug` e 22 testes focados passaram. Eles cobrem o padrão de retrato, a leitura das escolhas de orientação, o estado do bloqueio e as regras existentes dos filtros.
+- No POCO, um H.264 largo abriu em retrato. O botão no topo alternou para paisagem e voltou a retrato com a posição preservada. Uma abertura nova começa em retrato e a escolha manual vale para a sessão. Em telas grandes ou janelas em que o Android controla a orientação, o sistema pode manter o layout vigente. [Orientação no Android](https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts)
+- O Android registrou **Continuar assistindo** como atalho do ícone ativo. A ação foi acionada por ADB e retomou o clipe sintético a partir da posição salva. O atalho considera vídeos visíveis com posição de retomada e abre Recentes quando a retomada não fica disponível.
+- A confirmação do Android ativou **Proteger vídeos ocultos** e autorizou **Mostrar vídeos ocultos** no POCO. Depois de ir para segundo plano e reabrir o app, a proteção continuou ligada e a exibição voltou a ficar desativada. A edição debug manteve a proteção ativada após a passada. O log filtrado ficou sem exceções fatais. O Android 8 e o Android 9 usam a confirmação de credencial do sistema e ficam no checklist físico deste fluxo. [Confirmação de credencial](https://developer.android.com/reference/android/app/KeyguardManager#createConfirmDeviceCredentialIntent(java.lang.CharSequence,%20java.lang.CharSequence))
+
 **— RcM**

@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**5.6 validada no POCO · 5.6.1 registrada no Galaxy J7 · v1.0.0 estável (100%)**
+**5.7 concluída no POCO · v1.0.0 estável (100%)**
 
 ## Feito
 
@@ -20,6 +20,7 @@
 - A 5.5 adicionou sincronização de legendas, reforço de volume e seletor com os três ícones adaptativos RcM. Build debug, sete testes e uma passada no POCO. [Validação da 5.5](TESTES.md#sub-etapa-55)
 - A 5.6 adicionou tratamento de erro do player, exportação de quadro, atalhos e limpeza das referências de reprodução. [Validação da 5.6](TESTES.md#sub-etapa-56)
 - A 5.6.1 verificou instalação, reprodução, legenda SRT, exportação PNG, teclas e encerramento no Galaxy J7 Prime2 com Android 9 e ARM de 32 bits. [Matriz do J7](TESTES.md#sub-etapa-561)
+- A 5.7 acrescentou o atalho **Continuar assistindo**, a proteção opcional dos vídeos ocultos e o botão retrato/paisagem com início em retrato. [Validação da 5.7](TESTES.md#sub-etapa-57)
 
 ## Falta
 
@@ -40,7 +41,7 @@
 
 ## Próximo passo exato
 
-Após autorização para a **5.7**, revisar a entrada da Biblioteca e o controle de exibição de ocultos para planejar o atalho **Continuar assistindo** e a proteção por biometria ou PIN. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
+Após autorização para a **5.8**, avaliar a extensão de áudio FFmpeg separadamente, incluindo compilação, licenças, tamanho e formatos que o Android aceita. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
 
 ## Ideias futuras
 

@@ -79,9 +79,11 @@ No código posterior à prévia, a 5.6 acrescentou ações para erros de codec, 
 
 O Galaxy J7 Prime2 com Android 9 e ARM de 32 bits recebeu a edição de teste da 5.6. A passada confirmou reprodução H.264, legenda SRT, gravação PNG e comandos de mídia. [Matriz e limites dos codecs no J7](docs/TESTES.md#sub-etapa-561)
 
+A 5.7 abre novos vídeos em retrato. O ícone de rotação no topo alterna com paisagem, e o menu **Orientação** oferece o modo automático do Android. Mantenha o ícone do app pressionado para usar **Continuar assistindo**. Em **Configurações → Filtros da biblioteca**, você pode proteger os vídeos ocultos com o bloqueio de tela ou a biometria do dispositivo. [Validação da 5.7](docs/TESTES.md#sub-etapa-57)
+
 ### O que ainda mudará
 
-- **5.7 e 5.8**, opcionais. Atalho de retomada, proteção para vídeos ocultos e avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
+- **5.8**, opcional. Avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
 
 ## Stack
 

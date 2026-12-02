@@ -1,5 +1,11 @@
 # Histórico de versões do RCM Player
 
+## Em desenvolvimento · 5.7
+
+- O player abre cada vídeo iniciado pelo app ou pelo Android em retrato. O ícone na barra superior alterna entre retrato e paisagem. A opção **Automática pelo sistema** está no menu **Orientação**.
+- O atalho **Continuar assistindo** no ícone do app retoma o vídeo visível iniciado mais recentemente, quando existe uma posição para retomar. Sem um vídeo disponível, abre **Recentes**.
+- **Configurações → Filtros da biblioteca → Proteger vídeos ocultos** usa a biometria ou o bloqueio de tela do Android. A biblioteca volta a esconder os itens protegidos ao ir para segundo plano. [Validação da 5.7](docs/TESTES.md#sub-etapa-57)
+
 ## Em desenvolvimento · 5.6
 
 - O player diferencia limites de codec, falhas do decodificador, problemas de áudio e contêiner ilegível. Na tela de erro, é possível consultar detalhes, tentar por software quando aplicável e encaminhar URLs `content://` a outro app de vídeo pelo Android.
