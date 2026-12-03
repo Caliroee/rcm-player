@@ -218,7 +218,9 @@ A passada em debug percorreu Biblioteca, Configurações e a reprodução de um 
 
 ## Sub-etapa 4.5
 
-Em 1 de dezembro de 2026, `assembleDebug` e `assembleRelease` passaram. O APK `1.0.0` (versionCode 5) tem 3.453.495 bytes, assinatura V2 e V3, Baseline Profile empacotado e suporte a ARM e x86 em 32 e 64 bits. A inspeção do APK confirmou as permissões offline. SHA-256 `e024d9e36aef512acf44093592bda918dbbb594f0440b73e14a8631eeb8df7f6`. [Assinatura e guarda da chave](ASSINATURA.md)
+Em 1 de dezembro de 2026, `assembleDebug` e `assembleRelease` passaram. O APK `1.0.0` (versionCode 5) tem 3.453.495 bytes, assinatura V2 e V3, Baseline Profile empacotado e suporte a ARM e x86 em 32 e 64 bits. A inspeção do APK confirmou as permissões offline. [Assinatura e guarda da chave](ASSINATURA.md)
+
+SHA-256 do [APK publicado no GitHub](https://github.com/Caliroee/rcm-player/releases/tag/v1.0.0), conferido após o download: `ad053db19a4ffc1bd92e5bc5ae077549cd11463e8c4d77831f23727914004ba1`.
 
 | Ambiente | Aceite observado |
 | --- | --- |
