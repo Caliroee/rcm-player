@@ -73,7 +73,7 @@ As metas serão confrontadas com os benchmarks. Os tempos exploratórios em debu
 
 ## Fase 5 · Ampliações
 
-A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. O código da 5.6 foi validado no POCO e passou pela checagem de compatibilidade no Galaxy J7 Prime2 na 5.6.1. [APK e notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2)
+A versão assinada `v1.1.0` encerra este ciclo da fase 5. A edição principal inclui a abertura vetorial nas três paletas RcM. O teste de compatibilidade no Galaxy J7 Prime2 está registrado na 5.6.1. [APK e notas de lançamento](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0)
 
 | Sub-etapa | Área | Entrega ou escopo previsto |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ A prévia assinada `v1.1.0-dev.2` reúne as etapas 5.1 a 5.5. O código da 5.6 f
 | 5.6 · P1 | Player e POCO | Ações para erros de codecs, exportação de quadro, teclado e comandos de mídia pela sessão. [Validação](TESTES.md#sub-etapa-56) |
 | 5.6.1 · P1 | Galaxy J7 | Passada realizada no J7 Prime2 com Android 9 e ARM de 32 bits. Instalação, reprodução H.264, legenda, PNG e controles confirmados. Busca inconclusiva. [Matriz](TESTES.md#sub-etapa-561) |
 | 5.7 · P2 | Acesso rápido, privacidade e orientação | Atalho **Continuar assistindo**, autenticação do Android para mostrar ocultos e player em retrato com botão para girar. [Validação](TESTES.md#sub-etapa-57) |
-| 5.8 · P2 | Codecs adicionais | Avaliar a extensão FFmpeg em uma variante `full`, incluindo compilação, licenças, tamanho e formatos suportados. |
+| 5.8 · P2 | Codecs adicionais | Avaliação técnica da extensão de áudio FFmpeg concluída. A variante `full` fica no backlog com compilação, tamanho e matriz física pendentes. [Avaliação](TESTES.md#sub-etapa-58-e-versão-estável) |
 
 Streaming e legendas online estão fora do escopo da v1. Uma eventual variante com rede seria avaliada separadamente.
 

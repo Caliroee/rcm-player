@@ -2,7 +2,7 @@
 
 **Reprodutor de vídeo local para Android, offline e sem anúncios.**
 
-[**Baixar a prévia assinada v1.1.0-dev.2**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0-dev.2/RCM-Player-1.1.0-dev.2-release.apk) · [Baixar a versão estável v1.0.0](https://github.com/Caliroee/rcm-player/releases/download/v1.0.0/RCM-Player-1.0.0-release.apk)
+[**Baixar o RCM Player v1.1.0 estável**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0/RCM-Player-1.1.0-release.apk) · [Histórico de lançamentos](https://github.com/Caliroee/rcm-player/releases)
 
 Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
 
@@ -60,12 +60,13 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 | `1.0.0` | Primeira versão estável assinada. Inclui Baseline Profile, agradecimentos e validação no POCO e nos Androids 8 e 14 emulados. |
 | `1.1.0-dev` | Três temas RcM com logotipos correspondentes, favoritos persistentes, limpeza de Recentes e gestão de arquivos pela biblioteca. |
 | `1.1.0-dev.2` | Repetição A–B, fila, prévia de quadros, sincronização de legendas, reforço de volume e três ícones RcM para a gaveta. |
+| `1.1.0` | Abertura vetorial, orientação inicial em retrato, botão de rotação, atalho de retomada, proteção dos ocultos e exportação de quadros. |
 
-O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar a estável com a prévia](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0-dev.2)
+O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar v1.0.0 e v1.1.0](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0)
 
-### O que a prévia inclui
+### O que a v1.1.0 inclui
 
-A prévia reúne as etapas 5.1 a 5.5. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas.
+A v1.1.0 reúne as melhorias da fase 5 e a abertura vetorial adaptada às três paletas RcM. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas. [Especificação da abertura](docs/SPLASH.md)
 
 Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
 
@@ -75,15 +76,15 @@ Durante a reprodução, **Legendas → Sincronizar legendas** ajusta o tempo da 
 
 O HyperOS pode voltar à tela inicial ao aplicar o ícone. Nesse caso, reabra o RCM Player pelo ícone escolhido na gaveta.
 
-No código posterior à prévia, a 5.6 acrescentou ações para erros de codec, exportação de quadros em PNG e atalhos **Espaço/K** e **J/L**. [Validação da 5.6 no POCO](docs/TESTES.md#sub-etapa-56)
+A 5.6 acrescentou ações para erros de codec, exportação de quadros em PNG e atalhos **Espaço/K** e **J/L**. [Validação da 5.6 no POCO](docs/TESTES.md#sub-etapa-56)
 
 O Galaxy J7 Prime2 com Android 9 e ARM de 32 bits recebeu a edição de teste da 5.6. A passada confirmou reprodução H.264, legenda SRT, gravação PNG e comandos de mídia. [Matriz e limites dos codecs no J7](docs/TESTES.md#sub-etapa-561)
 
 A 5.7 abre novos vídeos em retrato. O ícone de rotação no topo alterna com paisagem, e o menu **Orientação** oferece o modo automático do Android. Mantenha o ícone do app pressionado para usar **Continuar assistindo**. Em **Configurações → Filtros da biblioteca**, você pode proteger os vídeos ocultos com o bloqueio de tela ou a biometria do dispositivo. [Validação da 5.7](docs/TESTES.md#sub-etapa-57)
 
-### O que ainda mudará
+### Compatibilidade de codecs
 
-- **5.8**, opcional. Avaliação de uma variante com FFmpeg. [Roadmap da fase 5](docs/ROADMAP.md#fase-5--ampliações)
+A edição estável usa os decodificadores do Media3 e do aparelho. A avaliação da 5.8 registrou os requisitos de uma edição opcional com FFmpeg de áudio, que fica no backlog. [Avaliação e limites](docs/TESTES.md#sub-etapa-58-e-versão-estável)
 
 ## Stack
 
@@ -120,7 +121,7 @@ O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de
 
 No celular, abra o APK baixado em **Downloads** e siga a tela de instalação do Android.
 
-A prévia pode atualizar a v1.0.0 assinada no mesmo pacote. Voltar à v1.0.0 depois de instalar a prévia pode exigir reinstalação por causa do código de versão mais alto.
+O APK assinado da v1.1.0 tem código de versão 8 e usa o certificado de distribuição da v1.0.0 e das prévias. Instale-o sobre a edição de distribuição atual para preservar os dados.
 
 Para instalar pelo computador, conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
 

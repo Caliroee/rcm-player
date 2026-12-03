@@ -1,12 +1,18 @@
 # Histórico de versões do RCM Player
 
-## Em desenvolvimento · 5.7
+## 1.1.0
+
+Versão estável que reúne as melhorias da fase 5. [Baixar o APK assinado](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0)
+
+- Nova abertura vetorial de 700 ms com as paletas RcM Escuro, RcM Claro e RcM Brand Impact. [Timeline e arquivo Lottie](docs/SPLASH.md)
+
+### Player, atalho e privacidade
 
 - O player abre cada vídeo iniciado pelo app ou pelo Android em retrato. O ícone na barra superior alterna entre retrato e paisagem. A opção **Automática pelo sistema** está no menu **Orientação**.
 - O atalho **Continuar assistindo** no ícone do app retoma o vídeo visível iniciado mais recentemente, quando existe uma posição para retomar. Sem um vídeo disponível, abre **Recentes**.
 - **Configurações → Filtros da biblioteca → Proteger vídeos ocultos** usa a biometria ou o bloqueio de tela do Android. A biblioteca volta a esconder os itens protegidos ao ir para segundo plano. [Validação da 5.7](docs/TESTES.md#sub-etapa-57)
 
-## Em desenvolvimento · 5.6
+### Compatibilidade e controles
 
 - O player diferencia limites de codec, falhas do decodificador, problemas de áudio e contêiner ilegível. Na tela de erro, é possível consultar detalhes, tentar por software quando aplicável e encaminhar URLs `content://` a outro app de vídeo pelo Android.
 - **Opções do player → Salvar quadro** exporta a imagem do vídeo em PNG pelo seletor de arquivos. O teclado aceita **Espaço/K** para reproduzir ou pausar e **J/L** para retroceder ou avançar.
