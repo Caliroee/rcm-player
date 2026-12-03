@@ -25,7 +25,10 @@
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.RcmPlayer">
-        <activity android:name=".ui.MainActivity" android:exported="false" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RcmPlayer.Launch" />
 
         <activity-alias
             android:name=".LauncherDark"

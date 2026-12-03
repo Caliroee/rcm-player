@@ -15,6 +15,7 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 json = "20260814"
 leakcanary = "2.14"
+lottie = "6.7.1"
 benchmark = "1.5.0"
 profileinstaller = "1.4.1"
 runner = "1.7.0"
@@ -48,6 +49,7 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 junit = { module = "junit:junit", version.ref = "junit" }
 org-json = { module = "org.json:json", version.ref = "json" }
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
+lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

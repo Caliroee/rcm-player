@@ -5,6 +5,10 @@ Activity, Core, Compose, Material 3, DataStore, Lifecycle, Media3, Paging, Profi
 https://developer.android.com/jetpack/androidx
 https://github.com/androidx/media/blob/release/LICENSE
 
+Lottie Android and Lottie Compose — Apache License 2.0
+Copyright Airbnb and contributors.
+https://github.com/airbnb/lottie-android/blob/v6.7.1/LICENSE
+
 Kotlin — Apache License 2.0
 Copyright JetBrains and contributors.
 https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt

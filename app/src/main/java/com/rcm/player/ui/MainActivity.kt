@@ -14,12 +14,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
@@ -123,11 +128,13 @@ class MainActivity : ComponentActivity() {
         hadAllFilesAccess = allFilesGranted()
         updateMediaAccess()
         CatalogRescanWorker.schedule(this)
+        val playStartup = savedInstanceState == null && intent.action == Intent.ACTION_MAIN && startupMotionEnabled()
         setContent {
             val settings = library.settings.collectAsStateWithLifecycle().value
             val hiddenAccess by app.settingsRepository.hiddenAccess.collectAsState(HiddenVideoAccess())
+            var showingStartup by remember { mutableStateOf(playStartup) }
             RcmTheme(settings) {
-                val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                val lightSystemBars = !showingStartup && MaterialTheme.colorScheme.background.luminance() > 0.5f
                 SideEffect {
                     val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
                     if (!hiddenAccess.authenticated && window.attributes.flags and secureFlag != 0) {
@@ -138,25 +145,26 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = lightSystemBars
                     }
                 }
-                LibraryScreen(
-                    model = library,
-                    settings = settings,
-                    hiddenAccess = hiddenAccess,
-                    resumeRequests = resumeRequests,
-                    onShowHidden = { visible -> changeHiddenVisibility(visible, hiddenAccess) },
-                    onProtectHidden = { enabled ->
-                        hiddenAuthentication.request(if (enabled) HiddenAction.ENABLE else HiddenAction.DISABLE)
-                    },
-                    onRequestAccess = ::requestVideoAccess,
-                    onPickVideo = ::pickVideo,
-                    onPickFolder = ::pickFolder,
-                    onPlay = { item ->
-                        shortcutJob?.cancel()
-                        startActivity(
-                            PlayerActivity.intent(this, Uri.parse(item.uri)),
-                        )
-                    },
-                )
+                Box(Modifier.fillMaxSize()) {
+                    LibraryScreen(
+                        model = library,
+                        settings = settings,
+                        hiddenAccess = hiddenAccess,
+                        resumeRequests = resumeRequests,
+                        onShowHidden = { visible -> changeHiddenVisibility(visible, hiddenAccess) },
+                        onProtectHidden = { enabled ->
+                            hiddenAuthentication.request(if (enabled) HiddenAction.ENABLE else HiddenAction.DISABLE)
+                        },
+                        onRequestAccess = ::requestVideoAccess,
+                        onPickVideo = ::pickVideo,
+                        onPickFolder = ::pickFolder,
+                        onPlay = { item ->
+                            shortcutJob?.cancel()
+                            startActivity(PlayerActivity.intent(this@MainActivity, Uri.parse(item.uri)))
+                        },
+                    )
+                    if (showingStartup) RcmStartup(app.settingsRepository) { showingStartup = false }
+                }
             }
         }
         lifecycleScope.launch(Dispatchers.IO) { applicationContext.publishContinueWatchingShortcut() }

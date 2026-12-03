@@ -72,10 +72,10 @@ private val Amoled = Night.copy(
     surfaceContainerHigh = Color(0xFF181F20),
 )
 
-private val RcmCrimson = Color(0xFFFA124E)
+internal val RcmCrimson = Color(0xFFFA124E)
 internal val RcmNeon = Color(0xFF04EC18)
-private val RcmObsidian = Color(0xFF121212)
-private val RcmWhite = Color(0xFFFFFFFF)
+internal val RcmObsidian = Color(0xFF121212)
+internal val RcmWhite = Color(0xFFFFFFFF)
 
 private val RcmDark = darkColorScheme(
     primary = RcmCrimson,

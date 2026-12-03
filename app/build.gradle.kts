@@ -18,8 +18,8 @@ android {
         applicationId = "com.rcm.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.1.0-dev.2"
+        versionCode = 8
+        versionName = "1.1.0"
         manifestPlaceholders["rcmProfileReceiver"] = "false"
     }
 
@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.lottie.compose)
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RcmPlayer.Launch" parent="Theme.RcmPlayer.Base">
+        <item name="android:windowBackground">@color/rcm_starting_background</item>
+        <item name="android:windowSplashScreenBackground">@color/rcm_starting_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/rcm_starting_chevron</item>
+    </style>
+</resources>
