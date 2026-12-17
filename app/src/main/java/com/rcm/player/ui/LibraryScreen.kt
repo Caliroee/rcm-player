@@ -63,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -242,11 +243,7 @@ internal fun LibraryScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         Scaffold(
-            containerColor = if (settings.theme == AppTheme.RCM_BRAND_IMPACT && !libraryOpen) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.background
-            },
+            containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 if (selected.isNotEmpty()) {
@@ -467,7 +464,9 @@ private fun LibraryHeader(
             Image(
                 painterResource(rcmLogoResource()),
                 contentDescription = null,
-                modifier = Modifier.size(50.dp),
+                modifier = if (LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT) {
+                    Modifier.size(50.dp).clip(RoundedCornerShape(14.dp))
+                } else Modifier.size(50.dp),
             )
         } else {
             IconButton(onClick = onBack) {
@@ -498,9 +497,10 @@ private fun LibraryNavigation(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val active = when (LocalAppTheme.current) {
         AppTheme.RCM_DARK -> RcmNeon
-        AppTheme.RCM_LIGHT, AppTheme.RCM_BRAND_IMPACT -> RcmObsidian
+        AppTheme.RCM_LIGHT -> RcmObsidian
         else -> colors.primary
     }
+    val activeLabel = if (LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT) colors.onBackground else active
     val inactive = colors.onBackground.copy(alpha = 0.72f)
     NavigationBar(containerColor = colors.background, tonalElevation = 0.dp) {
         BrowseTab.entries.forEach { choice ->
@@ -516,7 +516,7 @@ private fun LibraryNavigation(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = active, selectedTextColor = active, indicatorColor = Color.Transparent,
+                    selectedIconColor = active, selectedTextColor = activeLabel, indicatorColor = Color.Transparent,
                     unselectedIconColor = inactive, unselectedTextColor = inactive,
                 ),
                 alwaysShowLabel = !largeText,

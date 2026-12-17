@@ -67,13 +67,12 @@ internal fun RcmStartup(onFinished: () -> Unit) {
 
     val target = startupPalette(LocalAppTheme.current, isSystemInDarkTheme())
     val impact = LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT
-    val background = if (impact) lerp(RcmObsidian, target.background, progress.value) else target.background
     val chevron = if (impact) lerp(RcmCrimson, target.chevron, progress.value) else target.chevron
     val size = Modifier.size(288.dp)
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer { alpha = fade.value }
-            .background(background)
+            .background(target.background)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) awaitPointerEvent().changes.forEach { it.consume() }
@@ -86,7 +85,7 @@ internal fun RcmStartup(onFinished: () -> Unit) {
             Image(painterResource(R.drawable.rcm_starting_chevron), contentDescription = null, modifier = size)
         } else {
             val colors = rememberLottieDynamicProperties(
-                startupFill("BG_Canvas", background),
+                startupFill("BG_Canvas", target.background),
                 startupFill("Letter_R", target.letters),
                 startupFill("Letter_C_Play", chevron),
                 startupFill("Letter_M", target.letters),
@@ -126,7 +125,7 @@ internal fun startupPalette(theme: AppTheme, darkSystem: Boolean): StartupPalett
     }
     return when {
         light -> StartupPalette(Color(0xFFF8F7F5), RcmObsidian, RcmCrimson)
-        theme == AppTheme.RCM_BRAND_IMPACT -> StartupPalette(RcmCrimson, RcmObsidian, RcmObsidian)
+        theme == AppTheme.RCM_BRAND_IMPACT -> StartupPalette(RcmObsidian, RcmCrimson, RcmNeon)
         else -> StartupPalette(RcmObsidian, RcmWhite, RcmCrimson)
     }
 }

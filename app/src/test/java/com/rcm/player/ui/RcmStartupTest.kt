@@ -34,10 +34,14 @@ class RcmStartupTest {
             assertEquals(0, startupWindowTheme(theme))
             assertEquals(dark, startupPalette(theme, darkSystem = false))
         }
-        assertEquals(0, startupWindowTheme(AppTheme.RCM_BRAND_IMPACT))
-        assertEquals(
-            StartupPalette(RcmCrimson, RcmObsidian, RcmObsidian),
-            startupPalette(AppTheme.RCM_BRAND_IMPACT, darkSystem = true),
-        )
+    }
+
+    @Test
+    fun brandImpactKeepsTheNativeDarkBackgroundInBothSystemModes() {
+        val theme = AppTheme.RCM_BRAND_IMPACT
+        assertEquals(0, startupWindowTheme(theme))
+        val impact = StartupPalette(RcmObsidian, RcmCrimson, RcmNeon)
+        assertEquals(impact, startupPalette(theme, darkSystem = true))
+        assertEquals(impact, startupPalette(theme, darkSystem = false))
     }
 }

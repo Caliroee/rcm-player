@@ -161,7 +161,13 @@ private val RcmLight = RcmDark.copy(
     surfaceContainerHighest = RcmWhite,
 )
 
-private val RcmImpact = RcmDark.copy(background = RcmCrimson, onBackground = RcmObsidian)
+private val RcmImpact = RcmDark.copy(
+    secondary = RcmCrimson,
+    secondaryContainer = Color(0xFF242424),
+    onSecondaryContainer = RcmCrimson,
+    outline = RcmWhite.copy(alpha = 0.32f),
+    outlineVariant = RcmWhite.copy(alpha = 0.16f),
+)
 
 internal val LocalAppTheme = staticCompositionLocalOf { AppTheme.RCM_DARK }
 

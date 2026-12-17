@@ -26,11 +26,13 @@ Cada linha usa `LottieProperty.COLOR` no preenchimento `Fill`. O arquivo preserv
 
 | KeyPath | RcM Escuro | RcM Claro | RcM Brand Impact |
 | --- | --- | --- | --- |
-| `BG_Canvas → Fill` | `#121212` | `#F8F7F5` | `#FA124E` |
-| `Letter_R → Fill` | `#FFFFFF` | `#121212` | `#121212` |
-| `Letter_C_Play → Fill` | `#FA124E` | `#FA124E` | `#121212` |
-| `Letter_M → Fill` | `#FFFFFF` | `#121212` | `#121212` |
+| `BG_Canvas → Fill` | `#121212` | `#F8F7F5` | `#121212` |
+| `Letter_R → Fill` | `#FFFFFF` | `#121212` | `#FA124E` |
+| `Letter_C_Play → Fill` | `#FA124E` | `#FA124E` | `#04EC18` |
+| `Letter_M → Fill` | `#FFFFFF` | `#121212` | `#FA124E` |
 | `Sparkle_Neon → Fill` | `#04EC18` | `#04EC18` | `#04EC18` |
+
+No Brand Impact, o chevron passa do vermelho da janela nativa ao verde nos primeiros 120 ms. O fundo obsidiana se mantém até a biblioteca.
 
 RcM Claro e Claro usam o fundo fixo `#F8F7F5` na animação, mesmo com o Android em modo escuro. Sistema e Dinâmico acompanham o modo do aparelho. No Android 12 ou superior, o app registra a paleta da janela nativa para as próximas aberturas. Antes de esse registro ocorrer, e no Android 8 a 11, a janela nativa começa com o fundo escuro padrão. A biblioteca aguarda o tema salvo antes de desenhar seu primeiro quadro.
 
