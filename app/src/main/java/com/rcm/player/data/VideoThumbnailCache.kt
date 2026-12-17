@@ -64,8 +64,9 @@ internal class VideoThumbnailCache(
         }
     }
 
-    suspend fun load(item: VideoItem): Bitmap? = withContext(performance.thumbnailDispatcher()) {
-        val thumbnailSize = performance.state.value.thumbnailSizePx
+    suspend fun load(item: VideoRecord, featured: Boolean): Bitmap? = withContext(performance.thumbnailDispatcher()) {
+        val policy = performance.state.value
+        val thumbnailSize = policy.thumbnailSizePx * if (featured && !policy.reduceAnimations) 2 else 1
         val generation = cacheGeneration.get()
         val key = imageKey(item, thumbnailSize)
         memory.get(key)?.let { return@withContext it }
@@ -96,7 +97,7 @@ internal class VideoThumbnailCache(
         }
     }
 
-    private fun fallback(uri: Uri, item: VideoItem, thumbnailSize: Int): Bitmap? = attempt {
+    private fun fallback(uri: Uri, item: VideoRecord, thumbnailSize: Int): Bitmap? = attempt {
         val retriever = MediaMetadataRetriever()
         try {
             if (uri.scheme == "file") {
@@ -124,7 +125,7 @@ internal class VideoThumbnailCache(
         }
     }
 
-    private fun imageKey(item: VideoItem, thumbnailSize: Int): String {
+    private fun imageKey(item: VideoRecord, thumbnailSize: Int): String {
         val source = "1|$thumbnailSize|${item.uri}|${item.modifiedAt}|${item.sizeBytes}"
         val digest = MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
         return buildString(digest.size * 2) {

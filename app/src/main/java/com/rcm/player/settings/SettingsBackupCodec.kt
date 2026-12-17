@@ -99,6 +99,7 @@ internal object SettingsBackupCodec {
     private fun AppSettings.toJson(): JSONObject = JSONObject()
         .put("theme", theme.name)
         .put("grid", grid)
+        .put("folderGrid", folderGrid)
         .put("sort", sort.name)
         .put("ascending", ascending)
         .put("seekSeconds", seekSeconds)
@@ -135,6 +136,7 @@ internal object SettingsBackupCodec {
     private fun JSONObject.toSettings() = AppSettings(
         theme = enumValue<AppTheme>("theme"),
         grid = boolean("grid"),
+        folderGrid = if (has("folderGrid")) boolean("folderGrid") else true,
         sort = enumValue<VideoSort>("sort"),
         ascending = boolean("ascending"),
         seekSeconds = int("seekSeconds"),

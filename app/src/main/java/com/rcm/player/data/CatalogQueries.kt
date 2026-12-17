@@ -64,13 +64,21 @@ internal fun catalogFolderQuery(sources: List<String>, includeFilteredFolders: B
     val eligible = if (includeFilteredFolders) {
         "(${catalogStatus("v", true)} OR $visibility)"
     } else {
-        visibility
+        "$visibility AND ${bestSource(filtered = false)}"
+    }
+    // Com um único MAX, o SQLite retorna a URI da mesma linha que a data mais recente.
+    val projection = if (includeFilteredFolders) {
+        """
+        MIN(v.folderName) AS name, NULL AS coverUri, 0 AS modifiedAt,
+        SUM(CASE WHEN $visibility AND ${bestSource(filtered = false)} THEN 1 ELSE 0 END) AS count
+        """.trimIndent()
+    } else {
+        "v.folderName AS name, v.uri AS coverUri, MAX(v.modifiedAt) AS modifiedAt, COUNT(*) AS count"
     }
     return SimpleSQLiteQuery(
         """
         ${sourceClause(sources)}
-        SELECT v.volume, v.relativePath, MIN(v.folderName) AS name,
-               SUM(CASE WHEN $visibility AND ${bestSource(filtered = false)} THEN 1 ELSE 0 END) AS count
+        SELECT v.volume, v.relativePath, $projection
         FROM videos v WHERE $eligible ${if (hideHidden) "AND NOT ${catalogHidden()}" else ""}
         GROUP BY v.volume, v.relativePath
         ORDER BY name COLLATE NOCASE, v.volume, v.relativePath

@@ -216,6 +216,11 @@ class VideoRepository internal constructor(
         }
     }
 
+    internal val continueWatching = visibleSources.flatMapLatest { sources ->
+        if (sources.isEmpty()) flowOf(null)
+        else dao.watchResumeCandidate(catalogVideoQuery(sources, recent = true, hideHidden = true, resumable = true))
+    }.distinctUntilChanged()
+
     internal suspend fun resumeCandidate(): VideoItem? = withContext(Dispatchers.IO) {
         val sources = withTimeoutOrNull(2_000) { visibleSources.first { it.isNotEmpty() } }
             ?: return@withContext null
@@ -652,11 +657,13 @@ class VideoRepository internal constructor(
 
     suspend fun clearThumbnailCache(): Boolean = thumbnails.clear()
 
-    suspend fun thumbnail(item: VideoItem): Bitmap? {
-        val record = dao.record(item.uri)?.takeIf(::available) ?: return null
+    suspend fun thumbnail(item: VideoItem): Bitmap? = thumbnailFor(item.uri, featured = false)
+
+    internal suspend fun thumbnailFor(uri: String, featured: Boolean): Bitmap? {
+        val record = dao.record(uri)?.takeIf(::available) ?: return null
         val permission = access.value
         val revision = policyRevision.get()
-        return thumbnails.load(item).takeIf {
+        return thumbnails.load(record, featured).takeIf {
             permission == access.value && revision == policyRevision.get() && available(record)
         }
     }

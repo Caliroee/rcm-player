@@ -5,12 +5,14 @@ import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +39,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -47,6 +53,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,50 +72,125 @@ internal fun folderName(folder: VideoFolder): String = if (folder.relativePath.i
 }
 
 @Composable
-internal fun FolderCard(folder: VideoFolder, showPath: Boolean, onOpen: () -> Unit) {
-    Surface(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = rcmCardBorder(),
-    ) {
-        Row(
-            Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+internal fun FolderCard(folder: VideoFolder, repository: VideoRepository, grid: Boolean, onOpen: () -> Unit) {
+    val modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
+    val cover: @Composable (Modifier) -> Unit = { size ->
+        CinemaCover(
+            repository, folder.coverUri, folder.modifiedAt,
+            modifier = size.aspectRatio(16f / 9).clip(RoundedCornerShape(12.dp)),
         ) {
-            Surface(
-                shape = RoundedCornerShape(13.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Glyph(LibraryGlyph.FOLDER, null, Modifier.padding(11.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    folderName(folder),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = pluralStringResource(R.plurals.library_video_count, folder.count, folder.count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val path = folder.relativePath.trimEnd('/')
-                if (showPath && '/' in path) {
+            Glyph(LibraryGlyph.FOLDER, null, size = 32.dp, tint = RcmCrimson)
+        }
+    }
+    if (grid) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            cover(Modifier.fillMaxWidth())
+            FolderLabels(folder, showPath = false)
+        }
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            cover(Modifier.width(100.dp))
+            FolderLabels(folder, showPath = true, Modifier.weight(1f))
+            Glyph(LibraryGlyph.CHEVRON, null, size = 18.dp)
+        }
+    }
+}
+
+@Composable
+private fun FolderLabels(folder: VideoFolder, showPath: Boolean, modifier: Modifier = Modifier) {
+    val secondary = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.76f)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            folderName(folder), style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            pluralStringResource(R.plurals.library_video_count, folder.count, folder.count),
+            style = MaterialTheme.typography.bodySmall, color = secondary,
+        )
+        val path = folder.relativePath.trimEnd('/')
+        if (showPath && '/' in path) {
+            Text(path, style = MaterialTheme.typography.bodySmall, color = secondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun CinemaCover(
+    repository: VideoRepository,
+    uri: String?,
+    modifiedAt: Long,
+    modifier: Modifier,
+    featured: Boolean = false,
+    fallback: @Composable () -> Unit,
+) {
+    key(uri, modifiedAt) {
+        val bitmap by produceState<ImageBitmap?>(null) {
+            if (uri != null) value = repository.thumbnailFor(uri, featured)?.asImageBitmap()
+        }
+        Box(
+            modifier.background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.09f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            val image = bitmap
+            if (image == null) fallback()
+            else Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+    }
+}
+
+@Composable
+internal fun ContinueWatchingCard(item: VideoItem, repository: VideoRepository, onPlay: () -> Unit) {
+    val elapsed = DateUtils.formatElapsedTime(item.positionMs / 1_000)
+    val duration = if (item.durationMs > 0) {
+        stringResource(R.string.library_resume_time, elapsed, DateUtils.formatElapsedTime(item.durationMs / 1_000))
+    } else elapsed
+    val quality = qualityLabel(item.width, item.height)?.let { stringResource(it) }
+    val metadata = listOfNotNull(duration, quality).joinToString(stringResource(R.string.library_metadata_separator))
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 172.dp)
+            .clip(RoundedCornerShape(18.dp)).background(RcmObsidian).clickable(onClick = onPlay),
+    ) {
+        CinemaCover(repository, item.uri, item.modifiedAt, Modifier.matchParentSize(), featured = true) {
+            Glyph(LibraryGlyph.FILM, null, size = 44.dp, tint = RcmWhite.copy(alpha = 0.4f))
+        }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            listOf(Color.Transparent, Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.9f)),
+        )))
+        Spacer(Modifier.fillMaxWidth().heightIn(max = 285.dp).aspectRatio(1.74f))
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp, 46.dp, 16.dp, 12.dp)) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(7.dp).background(RcmNeon, CircleShape))
+                        Text(stringResource(R.string.library_continue_shortcut), color = RcmWhite,
+                            style = MaterialTheme.typography.labelMedium)
+                    }
                     Text(
-                        path,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        item.name.substringBeforeLast('.').ifBlank { item.name },
+                        color = RcmWhite, style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
+                    Text(metadata, color = RcmWhite, style = MaterialTheme.typography.labelMedium)
+                }
+                Canvas(Modifier.size(46.dp).background(RcmCrimson, CircleShape)) {
+                    val unit = size.width / 46
+                    drawPath(Path().apply {
+                        moveTo(18 * unit, 15 * unit)
+                        lineTo(31 * unit, 23 * unit)
+                        lineTo(18 * unit, 31 * unit)
+                        close()
+                    }, RcmWhite)
                 }
             }
-            Glyph(LibraryGlyph.CHEVRON, null, size = 18.dp)
+            if (item.durationMs > 0) {
+                Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(3.dp)
+                    .clip(CircleShape).background(RcmWhite.copy(alpha = 0.42f))) {
+                    Box(Modifier.fillMaxWidth((item.positionMs.toFloat() / item.durationMs).coerceIn(0f, 1f))
+                        .height(3.dp).background(RcmCrimson))
+                }
+            }
         }
     }
 }
@@ -134,7 +216,7 @@ internal fun VideoCard(
         ).semantics { if (selecting) this.selected = selected },
         shape = RoundedCornerShape(15.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else rcmCardBorder(),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         val actions: @Composable () -> Unit = {
             if (selecting) {
@@ -217,7 +299,7 @@ private fun VideoThumbnail(item: VideoItem, repository: VideoRepository, modifie
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
-                color = Color(0xFFFFC880),
+                color = if (LocalAppTheme.current.usesRcmPalette) RcmCrimson else MaterialTheme.colorScheme.primary,
                 trackColor = Color(0xB010171D),
             )
         }
@@ -294,7 +376,7 @@ private fun qualityLabel(width: Int, height: Int): Int? {
 }
 
 internal enum class LibraryGlyph {
-    BACK, CHEVRON, CHECK, CLOSE, CLOCK, FILM, FOLDER, GRID, LIST, MORE, SEARCH, SETTINGS, SORT, STAR,
+    BACK, CHEVRON, CHECK, CLOSE, CLOCK, FILM, FOLDER, GRID, HEART, LIST, MORE, SEARCH, SETTINGS, SORT, STAR,
 }
 
 @Composable
@@ -348,6 +430,17 @@ internal fun Glyph(
                 line(17, 4, 17, 20)
                 line(3, 12, 7, 12)
                 line(17, 12, 21, 12)
+            }
+            LibraryGlyph.HEART -> {
+                val heart = Path().apply {
+                    moveTo(12 * unit, 21 * unit)
+                    cubicTo(9 * unit, 18 * unit, 2 * unit, 14 * unit, 2 * unit, 8.5f * unit)
+                    cubicTo(2 * unit, 3 * unit, 8 * unit, 1 * unit, 12 * unit, 6 * unit)
+                    cubicTo(16 * unit, 1 * unit, 22 * unit, 3 * unit, 22 * unit, 8.5f * unit)
+                    cubicTo(22 * unit, 14 * unit, 15 * unit, 18 * unit, 12 * unit, 21 * unit)
+                    close()
+                }
+                drawPath(heart, tint, style = Stroke(weight))
             }
             LibraryGlyph.STAR -> {
                 line(12, 3, 15, 9)

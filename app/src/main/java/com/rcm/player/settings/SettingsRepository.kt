@@ -63,6 +63,7 @@ class SettingsRepository(context: Context) {
             val value = transform(read(preferences)).validated()
             preferences[Keys.theme] = value.theme.name
             preferences[Keys.grid] = value.grid
+            preferences[Keys.folderGrid] = value.folderGrid
             preferences[Keys.sort] = value.sort.name
             preferences[Keys.ascending] = value.ascending
             preferences[Keys.seekSeconds] = value.seekSeconds
@@ -99,6 +100,7 @@ class SettingsRepository(context: Context) {
     private fun read(preferences: Preferences): AppSettings = AppSettings(
         theme = AppTheme.entries.firstOrNull { it.name == preferences[Keys.theme] } ?: defaults.theme,
         grid = preferences[Keys.grid] ?: defaults.grid,
+        folderGrid = preferences[Keys.folderGrid] ?: defaults.folderGrid,
         sort = VideoSort.entries.firstOrNull { it.name == preferences[Keys.sort] } ?: defaults.sort,
         ascending = preferences[Keys.ascending] ?: defaults.ascending,
         seekSeconds = preferences[Keys.seekSeconds] ?: defaults.seekSeconds,
@@ -142,6 +144,7 @@ class SettingsRepository(context: Context) {
         val theme = stringPreferencesKey("theme")
         val protectHidden = booleanPreferencesKey("protect_hidden_videos")
         val grid = booleanPreferencesKey("library_grid")
+        val folderGrid = booleanPreferencesKey("folder_grid")
         val sort = stringPreferencesKey("library_sort")
         val ascending = booleanPreferencesKey("library_ascending")
         val seekSeconds = intPreferencesKey("seek_seconds")

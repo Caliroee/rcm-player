@@ -22,10 +22,20 @@ class SettingsBackupCodecTest {
     }
 
     @Test
+    fun olderBackupsUseCinemaFoldersAndPreserveVideoLayout() {
+        val document = documentFor(AppSettings(grid = false))
+        document.getJSONObject("settings").remove("folderGrid")
+        val restored = decode(document)
+        assertEquals(true, restored.folderGrid)
+        assertFalse(restored.grid)
+    }
+
+    @Test
     fun preferencesRoundTrip() {
         val source = AppSettings(
             theme = AppTheme.AMOLED,
             grid = true,
+            folderGrid = false,
             sort = VideoSort.DURATION,
             ascending = false,
             seekSeconds = 15,

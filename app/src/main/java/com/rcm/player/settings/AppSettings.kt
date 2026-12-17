@@ -11,6 +11,7 @@ enum class AppTheme(val usesRcmPalette: Boolean = false) {
 data class AppSettings(
     val theme: AppTheme = AppTheme.RCM_DARK,
     val grid: Boolean = false,
+    val folderGrid: Boolean = true,
     val sort: VideoSort = VideoSort.NAME,
     val ascending: Boolean = true,
     val seekSeconds: Int = 10,

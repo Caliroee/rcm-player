@@ -127,6 +127,9 @@ internal interface VideoDao {
     @RawQuery(observedEntities = [VideoRecord::class])
     fun folders(query: SupportSQLiteQuery): Flow<List<VideoFolder>>
 
+    @RawQuery(observedEntities = [VideoRecord::class, PlaybackState::class])
+    fun watchResumeCandidate(query: SupportSQLiteQuery): Flow<VideoItem?>
+
     @RawQuery
     suspend fun rows(query: SupportSQLiteQuery): List<VideoItem>
 

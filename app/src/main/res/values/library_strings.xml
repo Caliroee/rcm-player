@@ -143,6 +143,7 @@
     <string name="library_launcher_icon_help">Escolha o ícone que aparece na gaveta de apps. O tema interno tem sua própria configuração. Se o atalho da tela inicial desaparecer, adicione-o novamente pela gaveta.</string>
     <string name="library_launcher_icon_error">O Android não conseguiu trocar o ícone. Tente novamente.</string>
     <string name="library_continue_shortcut">Continuar assistindo</string>
+    <string name="library_resume_time">%1$s de %2$s</string>
     <string name="hidden_protect">Proteger vídeos ocultos</string>
     <string name="hidden_protect_info">Use a biometria ou o bloqueio de tela para mostrar os ocultos. Eles voltam a ficar protegidos ao sair da biblioteca.</string>
     <string name="hidden_auth_title">Confirmar acesso aos vídeos ocultos</string>

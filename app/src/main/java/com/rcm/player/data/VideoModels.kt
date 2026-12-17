@@ -21,6 +21,8 @@ data class VideoFolder(
     val relativePath: String,
     val name: String,
     val count: Int,
+    val coverUri: String? = null,
+    val modifiedAt: Long = 0,
 ) {
     val key: String get() = "$volume:$relativePath"
 }

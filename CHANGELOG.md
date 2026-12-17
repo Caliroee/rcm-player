@@ -1,5 +1,12 @@
 # Histórico de versões do RCM Player
 
+## 1.2.0 · Cinema
+
+- A aba **Pastas** exibe a capa do vídeo mais recente de cada pasta. A ordenação alterna entre recentes e nome. O menu permite trocar entre grade e lista sem alterar a visualização dos vídeos.
+- **Continuar assistindo** mostra o título, a posição e a resolução do último vídeo em andamento. O destaque exclui vídeos ocultos e desaparece no modo privado.
+- A biblioteca acompanha os temas RcM Escuro, RcM Claro e RcM Brand Impact. A abertura clara mantém o contraste das letras mesmo quando o Android está no modo escuro.
+- Backups anteriores continuam compatíveis. A nova preferência de exibição das pastas começa em grade.
+
 ## 1.1.0
 
 Versão estável que reúne as melhorias da fase 5. [Baixar o APK assinado](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0)

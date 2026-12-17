@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
@@ -40,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -73,6 +76,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,7 +99,7 @@ import kotlinx.coroutines.flow.Flow
 private enum class BrowseTab(val title: Int, val icon: LibraryGlyph) {
     FOLDERS(R.string.library_folders, LibraryGlyph.FOLDER),
     ALL(R.string.library_all, LibraryGlyph.FILM),
-    FAVORITES(R.string.library_favorites, LibraryGlyph.STAR),
+    FAVORITES(R.string.library_favorites, LibraryGlyph.HEART),
     RECENT(R.string.library_recent, LibraryGlyph.CLOCK),
 }
 
@@ -158,6 +162,7 @@ internal fun LibraryScreen(
         }
     }
     val libraryOpen = page == LibraryPage.BROWSE || page == LibraryPage.SEARCH
+    var newestFoldersFirst by rememberSaveable { mutableStateOf(true) }
     val partialFolders: List<VideoFolder>? = if (
         access == MediaAccess.PARTIAL && partialIndexReady &&
         page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS
@@ -176,6 +181,7 @@ internal fun LibraryScreen(
         }
         MediaAccess.NONE -> selectedFolder.takeIf { alternateAccess }
     }
+    val folderHome = page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS && visibleFolder == null
     LaunchedEffect(canBrowse, access, partialFolders, visibleFolder?.key) {
         if (
             !canBrowse ||
@@ -236,7 +242,7 @@ internal fun LibraryScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         Scaffold(
-            containerColor = if (settings.theme == AppTheme.RCM_BRAND_IMPACT) {
+            containerColor = if (settings.theme == AppTheme.RCM_BRAND_IMPACT && !libraryOpen) {
                 MaterialTheme.colorScheme.surface
             } else {
                 MaterialTheme.colorScheme.background
@@ -257,7 +263,10 @@ internal fun LibraryScreen(
             },
             bottomBar = {
                 if (page == LibraryPage.BROWSE && !wide) {
-                    LibraryNavigation(tab, ::selectTab)
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f))
+                        LibraryNavigation(tab, ::selectTab)
+                    }
                 }
             },
         ) { insets ->
@@ -277,7 +286,7 @@ internal fun LibraryScreen(
                         }
                         if (page == LibraryPage.SEARCH) {
                             SearchInput(query, { query = it })
-                        } else {
+                        } else if (!folderHome || !canBrowse) {
                             LibraryToolbar(
                                 title = visibleFolder?.let { folderName(it) } ?: stringResource(tab.title),
                                 folderOpen = visibleFolder != null,
@@ -318,7 +327,7 @@ internal fun LibraryScreen(
                                     title = R.string.library_checking_access,
                                 )
                             }
-                            page == LibraryPage.BROWSE && tab == BrowseTab.FOLDERS && visibleFolder == null -> {
+                            folderHome -> {
                                 val folders = if (access == MediaAccess.PARTIAL) {
                                     partialFolders.orEmpty()
                                 } else if (hiddenAccess.protected || !hiddenAccess.ready) {
@@ -328,14 +337,37 @@ internal fun LibraryScreen(
                                 } else {
                                     model.folders.collectAsStateWithLifecycle().value
                                 }
+                                val resume = if (settings.privateMode || !hiddenAccess.ready) {
+                                    null
+                                } else {
+                                    key(access, hiddenAccess.locked) {
+                                        model.repository.continueWatching.collectAsStateWithLifecycle(initialValue = null).value
+                                    }
+                                }
+                                val ordered = remember(folders, newestFoldersFirst) {
+                                    if (newestFoldersFirst) folders.sortedByDescending { it.modifiedAt } else folders
+                                }
                                 RefreshContent(scan.running, model::refresh) {
                                     FolderCollection(
-                                        folders = folders,
-                                        grid = settings.grid,
+                                        folders = ordered,
+                                        repository = model.repository,
+                                        grid = settings.folderGrid,
                                         loading = scan.running,
                                         onOpen = { folder = it },
                                         onPickVideo = onPickVideo,
-                                    )
+                                    ) {
+                                        if (resume != null) {
+                                            ContinueWatchingCard(resume, model.repository) { onPlay(resume) }
+                                        }
+                                        FolderToolbar(
+                                            newestFirst = newestFoldersFirst,
+                                            grid = settings.folderGrid,
+                                            onSort = { newestFoldersFirst = !newestFoldersFirst },
+                                            onToggleGrid = { model.updateSettings { it.copy(folderGrid = !it.folderGrid) } },
+                                            onRefresh = model::refresh,
+                                            onPickVideo = onPickVideo,
+                                        )
+                                    }
                                 }
                             }
                             else -> {
@@ -420,7 +452,6 @@ private fun LibraryHeader(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    val impact = LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -428,15 +459,15 @@ private fun LibraryHeader(
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
-            .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (page == LibraryPage.BROWSE) {
             Image(
                 painterResource(rcmLogoResource()),
                 contentDescription = null,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(50.dp),
             )
         } else {
             IconButton(onClick = onBack) {
@@ -446,7 +477,9 @@ private fun LibraryHeader(
         Text(
             text = stringResource(page.title),
             modifier = Modifier.weight(1f).semantics { heading() },
-            style = if (impact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.Bold,
         )
         if (page == LibraryPage.BROWSE) {
             IconButton(onClick = onSearch) {
@@ -462,14 +495,30 @@ private fun LibraryHeader(
 @Composable
 private fun LibraryNavigation(tab: BrowseTab, onSelect: (BrowseTab) -> Unit) {
     val largeText = LocalDensity.current.fontScale >= 1.5f
-    NavigationBar {
+    val colors = MaterialTheme.colorScheme
+    val active = when (LocalAppTheme.current) {
+        AppTheme.RCM_DARK -> RcmNeon
+        AppTheme.RCM_LIGHT, AppTheme.RCM_BRAND_IMPACT -> RcmObsidian
+        else -> colors.primary
+    }
+    val inactive = colors.onBackground.copy(alpha = 0.72f)
+    NavigationBar(containerColor = colors.background, tonalElevation = 0.dp) {
         BrowseTab.entries.forEach { choice ->
             val title = stringResource(choice.title)
             NavigationBarItem(
                 selected = choice == tab,
                 onClick = { onSelect(choice) },
                 icon = { Glyph(choice.icon, if (largeText && choice != tab) title else null) },
-                label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(
+                        title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (choice == tab) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = active, selectedTextColor = active, indicatorColor = Color.Transparent,
+                    unselectedIconColor = inactive, unselectedTextColor = inactive,
+                ),
                 alwaysShowLabel = !largeText,
             )
         }
@@ -703,32 +752,85 @@ private fun RefreshContent(
 }
 
 @Composable
+private fun FolderToolbar(
+    newestFirst: Boolean,
+    grid: Boolean,
+    onSort: () -> Unit,
+    onToggleGrid: () -> Unit,
+    onRefresh: () -> Unit,
+    onPickVideo: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.library_folders),
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        TextButton(onClick = onSort) {
+            val color = MaterialTheme.colorScheme.onBackground
+            Glyph(LibraryGlyph.SORT, null, size = 17.dp, tint = color)
+            Text(
+                stringResource(if (newestFirst) R.string.library_recent else R.string.library_sort_name),
+                Modifier.padding(start = 6.dp), color = color, style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Box {
+            IconButton(onClick = { expanded = true }) {
+                Glyph(LibraryGlyph.MORE, stringResource(R.string.library_actions))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (grid) R.string.library_show_list else R.string.library_show_grid)) },
+                    onClick = { expanded = false; onToggleGrid() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_open_file)) },
+                    onClick = { expanded = false; onPickVideo() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_refresh)) },
+                    onClick = { expanded = false; onRefresh() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun FolderCollection(
     folders: List<VideoFolder>,
+    repository: VideoRepository,
     grid: Boolean,
     loading: Boolean,
     onOpen: (VideoFolder) -> Unit,
     onPickVideo: () -> Unit,
+    header: @Composable () -> Unit,
 ) {
-    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
-    val gap = Arrangement.spacedBy(8.dp)
+    val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp)
+    val gap = Arrangement.spacedBy(12.dp)
     when {
-        folders.isEmpty() && !loading -> EmptyPanel(
-            icon = LibraryGlyph.FOLDER,
-            title = R.string.library_empty_folders,
-            description = R.string.library_empty_body,
-            action = R.string.library_open_file,
-            onAction = onPickVideo,
-        )
+        folders.isEmpty() && !loading -> Column(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(horizontal = 16.dp)) { header() }
+            EmptyPanel(
+                icon = LibraryGlyph.FOLDER,
+                title = R.string.library_empty_folders,
+                description = R.string.library_empty_body,
+                action = R.string.library_open_file,
+                onAction = onPickVideo,
+            )
+        }
         grid -> LazyVerticalGrid(
-            columns = GridCells.Adaptive(220.dp),
+            columns = GridCells.Adaptive(if (LocalDensity.current.fontScale >= 1.5f) 210.dp else 138.dp),
             contentPadding = padding,
             verticalArrangement = gap,
             horizontalArrangement = gap,
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(key = "cinema", span = { GridItemSpan(maxLineSpan) }) { Column { header() } }
             gridItems(folders, key = VideoFolder::key) {
-                FolderCard(it, showPath = false) { onOpen(it) }
+                FolderCard(it, repository, grid = true) { onOpen(it) }
             }
         }
         else -> LazyColumn(
@@ -736,8 +838,9 @@ private fun FolderCollection(
             verticalArrangement = gap,
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(key = "cinema") { Column { header() } }
             items(folders, key = VideoFolder::key) {
-                FolderCard(it, showPath = true) { onOpen(it) }
+                FolderCard(it, repository, grid = false) { onOpen(it) }
             }
         }
     }
