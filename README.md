@@ -2,7 +2,7 @@
 
 **Reprodutor de vídeo local para Android, offline e sem anúncios.**
 
-[**Baixar o RCM Player v1.1.0 estável**](https://github.com/Caliroee/rcm-player/releases/download/v1.1.0/RCM-Player-1.1.0-release.apk) · [Histórico de lançamentos](https://github.com/Caliroee/rcm-player/releases)
+[**Baixar o RCM Player v1.2.0 Cinema**](https://github.com/Caliroee/rcm-player/releases/download/v1.2.0/RCM-Player-1.2.0-release.apk) · [Histórico de lançamentos](https://github.com/Caliroee/rcm-player/releases)
 
 Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
 
@@ -61,8 +61,15 @@ O emulador usou o decodificador de software para reproduzir este WebM de demonst
 | `1.1.0-dev` | Três temas RcM com logotipos correspondentes, favoritos persistentes, limpeza de Recentes e gestão de arquivos pela biblioteca. |
 | `1.1.0-dev.2` | Repetição A–B, fila, prévia de quadros, sincronização de legendas, reforço de volume e três ícones RcM para a gaveta. |
 | `1.1.0` | Abertura vetorial, orientação inicial em retrato, botão de rotação, atalho de retomada, proteção dos ocultos e exportação de quadros. |
+| `1.2.0` | Biblioteca Cinema, capas de pastas, retomada em destaque, abertura clara corrigida e Brand Impact com fundo obsidiana. |
 
 O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar v1.0.0 e v1.1.0](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0)
+
+### O que mudou na v1.2.0 Cinema
+
+A aba **Pastas** usa a capa do vídeo mais recente e permite alternar entre grade e lista. **Continuar assistindo** exibe o último vídeo em andamento, exceto itens ocultos. O destaque fica desativado no modo privado.
+
+O **Brand Impact** mantém o fundo obsidiana da abertura à biblioteca e reserva o vermelho para a marca, a navegação e os controles. A abertura do **RcM Claro** respeita a escolha mesmo com o sistema em modo escuro. [Comparar com a v1.1.0](https://github.com/Caliroee/rcm-player/compare/v1.1.0...v1.2.0)
 
 ### O que a v1.1.0 inclui
 
@@ -121,7 +128,9 @@ O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de
 
 No celular, abra o APK baixado em **Downloads** e siga a tela de instalação do Android.
 
-O APK assinado da v1.1.0 tem código de versão 8 e usa o certificado de distribuição da v1.0.0 e das prévias. Instale-o sobre a edição de distribuição atual para preservar os dados.
+O APK assinado da v1.2.0 tem código de versão 9 e usa o mesmo certificado de distribuição da v1.1.0. Instale-o sobre a edição de distribuição atual para preservar os dados.
+
+SHA-256 do APK da v1.2.0 `4ba6610157e3f190a0d83cd07bdc46e40ae036e5d5bebcadb7f91d2d83d3193b`
 
 Para instalar pelo computador, conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
 

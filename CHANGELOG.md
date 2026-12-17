@@ -2,6 +2,7 @@
 
 ## 1.2.0 · Cinema
 
+- **Brand Impact** mantém o fundo obsidiana desde a abertura até a biblioteca. O vermelho destaca a marca, a aba ativa e os controles. Miniaturas em carregamento usam fundo neutro.
 - A aba **Pastas** exibe a capa do vídeo mais recente de cada pasta. A ordenação alterna entre recentes e nome. O menu permite trocar entre grade e lista sem alterar a visualização dos vídeos.
 - **Continuar assistindo** mostra o título, a posição e a resolução do último vídeo em andamento. O destaque exclui vídeos ocultos e desaparece no modo privado.
 - A biblioteca acompanha os temas RcM Escuro, RcM Claro e RcM Brand Impact. A abertura clara mantém o contraste das letras mesmo quando o Android está no modo escuro.

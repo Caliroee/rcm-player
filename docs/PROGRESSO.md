@@ -1,8 +1,10 @@
 # Progresso entre sessões
 
-**Fase 5 encerrada · v1.1.0 estável**
+**v1.2.0 Cinema**
 
 ## Feito
+
+- A v1.2.0 Cinema (código 9) atualizou a v1.1.0 no POCO e abriu com o mesmo certificado de distribuição. O SHA-256 do APK instalado confere com o da entrega. Os 23 testes focados passaram. A abertura e a biblioteca do Brand Impact mantiveram o fundo obsidiana no emulador Android 17. [Mudanças](../CHANGELOG.md)
 
 - Perfis Auto, Econômico, Equilibrado e Alto, ajuste e limpeza do cache, paralelismo, buffers adaptáveis e grupos Desempenho e Privacidade. Implementação na `v0.3.0`.
 - Build de referência com `assembleDebug` e 37 testes unitários, incluindo 4 testes da política de perfis. Smoke já registrado no POCO com Econômico e retorno para Auto. [Evidências](TESTES.md)
@@ -42,7 +44,7 @@
 
 ## Próximo passo exato
 
-O roadmap atual está encerrado com a v1.1.0. Aguardar uma solicitação de manutenção ou ampliação. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
+A fase 5 terminou na v1.1.0 e a atualização Cinema chegou na v1.2.0. Aguardar uma solicitação de manutenção ou ampliação. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
 
 ## Ideias futuras
 
