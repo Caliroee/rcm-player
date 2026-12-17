@@ -32,6 +32,8 @@ Cada linha usa `LottieProperty.COLOR` no preenchimento `Fill`. O arquivo preserv
 | `Letter_M → Fill` | `#FFFFFF` | `#121212` | `#121212` |
 | `Sparkle_Neon → Fill` | `#04EC18` | `#04EC18` | `#04EC18` |
 
-O Android mostra a janela nativa antes de o processo carregar o tema salvo. O primeiro trecho da animação preserva o Chevron central e interpola as cores da janela inicial escura até a paleta escolhida. A abertura animada roda ao iniciar a biblioteca pelo ícone. Ela é dispensada com animações desativadas, no modo de economia de bateria ou se o asset e o tema demorarem mais de 300 ms para carregar. [SplashScreen do Android](https://developer.android.com/develop/ui/views/launch/splash-screen) · [Propriedades dinâmicas no Lottie Compose](https://github.com/airbnb/lottie/blob/master/android-compose.md#dynamic-properties)
+RcM Claro e Claro usam o fundo fixo `#F8F7F5` na animação, mesmo com o Android em modo escuro. Sistema e Dinâmico acompanham o modo do aparelho. No Android 12 ou superior, o app registra a paleta da janela nativa para as próximas aberturas. Antes de esse registro ocorrer, e no Android 8 a 11, a janela nativa começa com o fundo escuro padrão. A biblioteca aguarda o tema salvo antes de desenhar seu primeiro quadro.
+
+A animação roda ao iniciar a biblioteca pelo ícone. Ela é dispensada com animações desativadas, no modo de economia de bateria ou se o carregamento da composição exceder 300 ms. [Tema persistente da abertura](https://developer.android.com/reference/android/window/SplashScreen#setSplashScreenTheme(int)) · [Propriedades dinâmicas no Lottie Compose](https://github.com/airbnb/lottie/blob/master/android-compose.md#dynamic-properties)
 
 **— RcM**

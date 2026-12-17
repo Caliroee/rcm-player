@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -17,6 +18,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,6 +70,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
@@ -129,13 +132,30 @@ class MainActivity : ComponentActivity() {
         updateMediaAccess()
         CatalogRescanWorker.schedule(this)
         val playStartup = savedInstanceState == null && intent.action == Intent.ACTION_MAIN && startupMotionEnabled()
+        // Mantenha a janela nativa até o primeiro quadro com o tema real do DataStore.
+        var themeReady = false
+        val decor = window.decorView
+        decor.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!themeReady) return false
+                decor.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
         setContent {
-            val settings = library.settings.collectAsStateWithLifecycle().value
+            val settings = library.settings.collectAsStateWithLifecycle(initialValue = null).value
+                ?: return@setContent
+            if (Build.VERSION.SDK_INT >= 31) {
+                LaunchedEffect(settings.theme) {
+                    splashScreen.setSplashScreenTheme(startupWindowTheme(settings.theme))
+                }
+            }
             val hiddenAccess by app.settingsRepository.hiddenAccess.collectAsState(HiddenVideoAccess())
             var showingStartup by remember { mutableStateOf(playStartup) }
             RcmTheme(settings) {
-                val lightSystemBars = !showingStartup && MaterialTheme.colorScheme.background.luminance() > 0.5f
+                val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 SideEffect {
+                    themeReady = true
                     val secureFlag = WindowManager.LayoutParams.FLAG_SECURE
                     if (!hiddenAccess.authenticated && window.attributes.flags and secureFlag != 0) {
                         window.clearFlags(secureFlag)
@@ -163,7 +183,7 @@ class MainActivity : ComponentActivity() {
                             startActivity(PlayerActivity.intent(this@MainActivity, Uri.parse(item.uri)))
                         },
                     )
-                    if (showingStartup) RcmStartup(app.settingsRepository) { showingStartup = false }
+                    if (showingStartup) RcmStartup { showingStartup = false }
                 }
             }
         }
@@ -343,8 +363,9 @@ internal class LibraryViewModel(
     private val fileMessages = Channel<FileFeedback>(Channel.BUFFERED)
     val fileFeedback = fileMessages.receiveAsFlow()
     val monitoredFolders = repository.monitoredFolders
-    val settings = preferences.settings.stateIn(
-        viewModelScope, SharingStarted.Eagerly, AppSettings(),
+    // O primeiro valor precisa ser o tema salvo, inclusive após restaurar um backup.
+    val settings = preferences.settings.shareIn(
+        viewModelScope, SharingStarted.Eagerly, replay = 1,
     )
     val folders = repository.folders.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),

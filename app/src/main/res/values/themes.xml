@@ -17,6 +17,7 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
-    <color name="rcm_window_background">#F8F7F5</color>
+    <color name="rcm_starting_light">#F8F7F5</color>
+    <color name="rcm_window_background">@color/rcm_starting_light</color>
     <color name="rcm_starting_background">#121212</color>
 </resources>

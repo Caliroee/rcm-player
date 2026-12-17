@@ -2,12 +2,14 @@ package com.rcm.player.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.Resources
 import android.os.PowerManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -15,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -26,7 +27,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.LottieProperty
@@ -39,7 +39,6 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperties
 import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.rcm.player.R
 import com.rcm.player.settings.AppTheme
-import com.rcm.player.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -47,33 +46,29 @@ internal fun Context.startupMotionEnabled(): Boolean =
     ValueAnimator.areAnimatorsEnabled() && getSystemService(PowerManager::class.java)?.isPowerSaveMode != true
 
 @Composable
-internal fun RcmStartup(settings: SettingsRepository, onFinished: () -> Unit) {
+internal fun RcmStartup(onFinished: () -> Unit) {
     val finish by rememberUpdatedState(onFinished)
     val composition = rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.rcm_startup))
-    val theme = produceState<AppTheme?>(null, settings) { value = settings.settings.first().theme }
     val timeline = rememberLottieAnimatable()
     val fade = remember { Animatable(1f) }
     val progress = remember(timeline) { derivedStateOf { (timeline.progress * (700f / 120f)).coerceIn(0f, 1f) } }
 
-    LaunchedEffect(settings) {
+    LaunchedEffect(composition) {
         val ready = withTimeoutOrNull(300) {
-            snapshotFlow { composition.value to theme.value }.first { it.first != null && it.second != null }
+            snapshotFlow { composition.value }.first { it != null }
         }
         if (ready != null) {
             // O relógio de quadros da tela amostra a animação por tempo contínuo.
-            timeline.animate(ready.first, useCompositionFrameRate = false)
+            timeline.animate(ready, useCompositionFrameRate = false)
             fade.animateTo(0f, tween(105, easing = LinearOutSlowInEasing))
         }
         finish()
     }
 
-    val target = when (theme.value) {
-        AppTheme.RCM_LIGHT, AppTheme.LIGHT -> StartupPalette(colorResource(R.color.rcm_window_background), RcmObsidian, RcmCrimson)
-        AppTheme.RCM_BRAND_IMPACT -> StartupPalette(RcmCrimson, RcmObsidian, RcmObsidian)
-        else -> StartupPalette(RcmObsidian, RcmWhite, RcmCrimson)
-    }
-    val background = lerp(RcmObsidian, target.background, progress.value)
-    val chevron = lerp(RcmCrimson, target.chevron, progress.value)
+    val target = startupPalette(LocalAppTheme.current, isSystemInDarkTheme())
+    val impact = LocalAppTheme.current == AppTheme.RCM_BRAND_IMPACT
+    val background = if (impact) lerp(RcmObsidian, target.background, progress.value) else target.background
+    val chevron = if (impact) lerp(RcmCrimson, target.chevron, progress.value) else target.chevron
     val size = Modifier.size(288.dp)
     Box(
         Modifier.fillMaxSize()
@@ -115,4 +110,23 @@ private fun startupFill(layer: String, color: Color) = rememberLottieDynamicProp
     keyPath = arrayOf(layer, "Fill"),
 )
 
-private data class StartupPalette(val background: Color, val letters: Color, val chevron: Color)
+internal data class StartupPalette(val background: Color, val letters: Color, val chevron: Color)
+
+internal fun startupWindowTheme(theme: AppTheme): Int = when (theme) {
+    AppTheme.RCM_LIGHT, AppTheme.LIGHT -> R.style.Theme_RcmPlayer_Launch_Light
+    AppTheme.SYSTEM, AppTheme.DYNAMIC -> R.style.Theme_RcmPlayer_Launch_System
+    else -> Resources.ID_NULL
+}
+
+internal fun startupPalette(theme: AppTheme, darkSystem: Boolean): StartupPalette {
+    val light = when (theme) {
+        AppTheme.RCM_LIGHT, AppTheme.LIGHT -> true
+        AppTheme.SYSTEM, AppTheme.DYNAMIC -> !darkSystem
+        else -> false
+    }
+    return when {
+        light -> StartupPalette(Color(0xFFF8F7F5), RcmObsidian, RcmCrimson)
+        theme == AppTheme.RCM_BRAND_IMPACT -> StartupPalette(RcmCrimson, RcmObsidian, RcmObsidian)
+        else -> StartupPalette(RcmObsidian, RcmWhite, RcmCrimson)
+    }
+}

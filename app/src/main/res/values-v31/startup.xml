@@ -5,4 +5,11 @@
         <item name="android:windowSplashScreenBackground">@color/rcm_starting_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/rcm_starting_chevron</item>
     </style>
+    <style name="Theme.RcmPlayer.Launch.Light" parent="Theme.RcmPlayer.Launch">
+        <item name="android:windowBackground">@color/rcm_starting_light</item>
+        <item name="android:windowSplashScreenBackground">@color/rcm_starting_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.RcmPlayer.Launch.System" parent="Theme.RcmPlayer.Launch.Light" />
 </resources>
