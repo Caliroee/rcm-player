@@ -1,5 +1,7 @@
 # Roadmap do RCM Player
 
+**[Segundo ciclo · Fases 6 a 10](ROADMAP_CICLO_2.md)** — Partimos da v1.2.0 Cinema. A primeira tarefa é a 6.1, sobre o cálculo dos saltos consecutivos. O histórico das fases 0 a 5 permanece abaixo.
+
 O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para usar a própria biblioteca no celular, sem anúncios, recomendações ou dependência de conexão. A v1 tem foco em reprodução offline e instalação por APK.
 
 **Versão assinada 1.0.0 · 100% do escopo de aceite da v1.** A fase 4 está concluída. As ampliações opcionais estão na fase 5. [Progresso entre sessões](PROGRESSO.md)
@@ -10,7 +12,7 @@ O RCM Player é um reprodutor de vídeo local para Android, criado por RCM para 
 | 2 · Versão 0.1.0 | 40% | Concluída | Biblioteca MediaStore, player e abertura por outros apps. |
 | 3 · Versão 0.2.0 | 30% | Implementada | SAF, fontes adicionais, filtros, ocultos, PiP e áudio em segundo plano. |
 | 4 · Preparação da v1 | 20% | Concluída na v1.0.0 | Perfis de desempenho, acessibilidade, preferências, benchmarks e APK assinado. |
-| 5 · Ampliações | — | Em avaliação | Melhorias de biblioteca e player, atalhos, proteção de ocultos e variante opcional com codecs extras. |
+| 5 · Ampliações | — | Encerrada na v1.1.0 | Biblioteca, player, atalhos e proteção de ocultos. A avaliação de codecs terminou sem incluir a variante `full`. |
 
 [Histórico por versão e código novo](../CHANGELOG.md) · [Arquitetura](ARQUITETURA.md) · [Relatório de testes](TESTES.md)
 

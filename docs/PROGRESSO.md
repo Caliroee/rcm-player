@@ -1,6 +1,6 @@
 # Progresso entre sessões
 
-**v1.2.0 Cinema**
+**v1.2.0 Cinema · Segundo ciclo planejado · 0/24**
 
 ## Feito
 
@@ -44,10 +44,10 @@
 
 ## Próximo passo exato
 
-A fase 5 terminou na v1.1.0 e a atualização Cinema chegou na v1.2.0. Aguardar uma solicitação de manutenção ou ampliação. Usar **RcM** na autoria dos commits, pull requests e entregáveis.
+Ao receber “continue”, executar só a [6.1 do segundo ciclo](ROADMAP_CICLO_2.md#fase-6). Calcular saltos consecutivos em Kotlin puro com testes de intervalo, direção, expiração e limites. Sem alterar a UI. Registrar a evidência e parar.
 
 ## Ideias futuras
 
-As ampliações P1/P2 estão no roadmap da fase 5.
+Novas ideias ficam fora da subetapa em curso. [Plano completo do segundo ciclo](ROADMAP_CICLO_2.md)
 
 **— RcM**
