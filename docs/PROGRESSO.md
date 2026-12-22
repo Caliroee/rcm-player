@@ -1,8 +1,10 @@
 # Progresso entre sessões
 
-**v1.2.0 Cinema · Segundo ciclo planejado · 0/24**
+**v1.2.0 Cinema · Segundo ciclo em desenvolvimento · 17/24**
 
 ## Feito
+
+- O desenvolvimento local chegou à 8.4 com navegação precisa, marcadores, capítulos e intensidade do Cinema Imersivo. O APK publicado permanece na v1.2.0. [Evidências e limites](ROADMAP_CICLO_2.md)
 
 - A v1.2.0 Cinema (código 9) atualizou a v1.1.0 no POCO e abriu com o mesmo certificado de distribuição. O SHA-256 do APK instalado confere com o da entrega. Os 23 testes focados passaram. A abertura e a biblioteca do Brand Impact mantiveram o fundo obsidiana no emulador Android 17. [Mudanças](../CHANGELOG.md)
 
@@ -27,7 +29,7 @@
 
 ## Falta
 
-- Próximas ampliações da fase 5 entram uma por vez. [Roadmap](ROADMAP.md#fase-5--ampliações)
+- Concluir o ciclo de vida do Cinema Imersivo, avaliar a equalização e validar a próxima distribuição. A medição da 8.1 no POCO segue pendente.
 
 ## Pendências conhecidas
 
@@ -44,7 +46,7 @@
 
 ## Próximo passo exato
 
-Ao receber “continue”, executar só a [6.1 do segundo ciclo](ROADMAP_CICLO_2.md#fase-6). Calcular saltos consecutivos em Kotlin puro com testes de intervalo, direção, expiração e limites. Sem alterar a UI. Registrar a evidência e parar.
+Retomar a [8.5 do segundo ciclo](ROADMAP_CICLO_2.md#fase-8) na versão de desenvolvimento. Verificar pausa, PiP, segundo plano, economia de bateria e saída do player.
 
 ## Ideias futuras
 

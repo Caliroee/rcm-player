@@ -1,114 +1,162 @@
-# RCM Player
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/rcm_original.png" alt="Monograma original RcM" width="148">
+</p>
 
-**Reprodutor de vídeo local para Android, offline e sem anúncios.**
+<h1 align="center">RCM Player</h1>
 
-[**Baixar o RCM Player v1.2.0 Cinema**](https://github.com/Caliroee/rcm-player/releases/download/v1.2.0/RCM-Player-1.2.0-release.apk) · [Histórico de lançamentos](https://github.com/Caliroee/rcm-player/releases)
+<p align="center">
+  <strong>Seus vídeos, suas pastas, direto ao ponto.</strong><br>
+  Reprodutor de vídeo offline para Android. Sem anúncios, sem conta e sem recomendações.
+</p>
 
-Criei o RCM Player porque o Mi Video mostrava anúncios demais, inclusive entre os vídeos da minha própria biblioteca. Quis ter meu próprio reprodutor de vídeo no celular, com acesso rápido às pastas e controle sobre o que aparece na tela. O resultado é um app independente, com interface própria e a assinatura RCM.
+<p align="center">
+  <a href="https://github.com/Caliroee/rcm-player/releases/download/v1.2.0/RCM-Player-1.2.0-release.apk"><img src="docs/media/baixar.svg" width="268" alt="Baixar APK assinado do RCM Player v1.2.0"></a><br>
+  <sub>Versão estável Cinema · Android 8.0 ou superior · 4,04 MB · Português e inglês</sub>
+</p>
 
-## Estado do projeto
+<p align="center">
+  <a href="#telas">Telas</a> ·
+  <a href="#recursos">Recursos</a> ·
+  <a href="#instalar">Instalação</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#desenvolvimento">Compilar</a> ·
+  <a href="https://github.com/Caliroee/rcm-player/releases">Versões</a>
+</p>
 
-O **RCM Player 1.0.0** concluiu **100% do escopo de aceite da v1**. O APK assinado de 3,45 MB atualizou a RC1 no POCO X7 Pro e foi validado também no Android 8 e no Android 14 emulados. [Validação e limites](docs/TESTES.md#sub-etapa-45) · [Histórico da v1](CHANGELOG.md#100)
+<a id="telas"></a>
+## Por dentro do Cinema
 
-| Etapa | Peso estimado | Estado |
+Abra uma pasta pela capa ou toque em **Continuar assistindo** para voltar ao último vídeo. A reprodução começa em retrato. Use o botão de rotação para mudar para paisagem, mesmo com a rotação automática do celular desligada.
+
+<p align="center">
+  <img src="docs/screenshots/cinema-biblioteca.png" width="40%" alt="Tela inicial do RCM Player com capas de pastas e vídeo em andamento">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/cinema-player.png" width="40%" alt="Reprodução em retrato com barra de tempo, controles e botão para girar o vídeo">
+  <br>
+  <sub>Biblioteca e reprodução na v1.2.0 Cinema · Capturas do emulador com vídeos de demonstração</sub>
+</p>
+
+<a id="recursos"></a>
+## O que você pode fazer na v1.2.0
+
+| Para quem quer… | Como usar |
+| --- | --- |
+| **Organizar a coleção** | Alterne entre grade e lista, pesquise por título, marque favoritos e escolha as pastas monitoradas. Em **Itens filtrados**, veja o motivo de cada exclusão e crie exceções. |
+| **Rever uma cena** | Toque duas vezes na lateral para avançar ou voltar. Use **Repetição A–B** para rever um trecho ou salve um quadro em PNG. |
+| **Assistir com legendas** | Troque a faixa de áudio, carregue legendas externas e ajuste a sincronização em até cinco segundos para cada lado. |
+| **Continuar em outro app** | Ative a janela flutuante (PiP) ou escolha ouvir só o áudio em segundo plano. As duas opções são independentes. |
+| **Programar uma sessão** | Adicione vídeos à fila, escolha o próximo item e defina um temporizador de sono. |
+| **Manter a privacidade** | O modo privado evita gravar histórico e posição. O bloqueio do aparelho pode proteger o acesso aos vídeos ocultos dentro do player. |
+
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/rcm_original.png" width="72" alt="RcM Escuro">
+  &nbsp;&nbsp;
+  <img src="app/src/main/res/drawable-nodpi/rcm_light.png" width="72" alt="RcM Claro">
+  &nbsp;&nbsp;
+  <img src="app/src/main/res/drawable-nodpi/rcm_brand_impact.png" width="72" alt="RcM Brand Impact">
+  <br>
+  <sub>RcM Escuro · RcM Claro · RcM Brand Impact</sub>
+</p>
+
+Em **Configurações → Aparência**, escolha o tema e o ícone da gaveta de apps. O Brand Impact reserva o vermelho para a marca e os controles sobre fundo escuro.
+
+<a id="instalar"></a>
+## Como instalar
+
+1. No celular, [baixe o APK assinado da v1.2.0](https://github.com/Caliroee/rcm-player/releases/download/v1.2.0/RCM-Player-1.2.0-release.apk). Na [página da versão](https://github.com/Caliroee/rcm-player/releases/tag/v1.2.0), o arquivo fica em **Assets** e termina em `.apk`.
+2. Abra **Downloads** e toque em `RCM-Player-1.2.0-release.apk`.
+3. Se o Android pedir, autorize a instalação por essa fonte, volte e toque em **Instalar**. Você pode revogar essa autorização depois.
+4. Abra o **RCM Player**. Conceda acesso aos vídeos para montar a biblioteca ou use o seletor de arquivos para abrir um vídeo individual. No Android 14 ou superior, a biblioteca respeita a seleção parcial.
+5. Para incluir outras pastas, acesse **Configurações → Pastas monitoradas** e escolha uma pasta pelo seletor do Android.
+
+**Já usa a v1.1.0 de distribuição?** Instale por cima para manter histórico, favoritos e preferências. A v1.2.0 usa o mesmo certificado. A versão de testes tem um pacote separado.
+
+**Quer abrir vídeos sempre com o RCM Player?** Na galeria ou no gerenciador de arquivos, escolha **Abrir com → RCM Player → Sempre**, quando disponível. Se outro app abrir diretamente, limpe a associação em **Abrir por padrão** nas configurações desse app.
+
+<details>
+<summary><strong>Conferir a integridade do APK e instalar via USB</strong></summary>
+
+O pacote de distribuição é `com.rcm.player`, versão `1.2.0`, código `9`. O SHA-256 do arquivo publicado é
+
+```text
+4ba6610157e3f190a0d83cd07bdc46e40ae036e5d5bebcadb7f91d2d83d3193b
+```
+
+No PowerShell, abra a pasta do download e compare o resultado com o valor acima.
+
+```powershell
+Get-FileHash .\RCM-Player-1.2.0-release.apk -Algorithm SHA256
+```
+
+Com as Platform-Tools no PATH e a depuração USB autorizada no telefone, use os comandos abaixo. No HyperOS, o aparelho também pode pedir **Instalar via USB**.
+
+```powershell
+adb devices
+adb install -r .\RCM-Player-1.2.0-release.apk
+```
+
+</details>
+
+<details>
+<summary><strong>Privacidade, permissões e compatibilidade</strong></summary>
+
+- O app funciona sem a permissão `INTERNET`, anúncios ou coleta de uso. O backup automático do Android fica desativado. Você pode exportar as preferências em JSON e os diagnósticos locais pelo próprio app.
+- O acesso amplo a arquivos é opcional e começa desligado. Pastas com ponto ou `.nomedia` dependem da origem e da permissão concedida. Ocultar um vídeo no app mantém o arquivo original no lugar.
+- A sessão de mídia gerencia os controles em segundo plano. O gesto de volume usa o volume de mídia do Android. O player usa `WAKE_LOCK` durante a reprodução.
+- A prévia de quadros exige Android 8.1 ou superior e perfil Equilibrado ou Alto. PiP depende do suporte do aparelho.
+- O player usa Media3 e os decodificadores disponíveis no dispositivo. DTS e AC-3 dependem desse suporte. A distribuição atual não inclui a extensão de áudio FFmpeg. [Avaliação de codecs](docs/TESTES.md#sub-etapa-58-e-versão-estável)
+
+</details>
+
+<a id="roadmap"></a>
+## Roadmap do segundo ciclo
+
+**17 de 24 subetapas implementadas em desenvolvimento (71%).** A versão publicada continua sendo a **v1.2.0 Cinema**. Os recursos abaixo estão em preparação para uma próxima versão.
+
+![17 subetapas implementadas, uma próxima e seis planejadas](docs/media/ciclo-2.svg)
+
+| Fase | Progresso | Entrega |
 | --- | ---: | --- |
-| Fases 0 e 1 — ambiente e análise de referência | 10% | Concluídas |
-| Fase 2 — MVP da biblioteca e do player | 40% | Concluída |
-| Fase 3 — pastas adicionais, filtros e reprodução em segundo plano | 30% | Implementada |
-| Fase 4 — desempenho, acessibilidade e APK assinado | 20% | Concluída na v1.0.0 |
+| [6 · Navegação precisa](docs/ROADMAP_CICLO_2.md#fase-6) | **6/6** | Saltos acumulados, ajuste fino pela barra, prévia ampliada, resposta tátil opcional e salto para um horário. |
+| [7 · Marcadores e capítulos](docs/ROADMAP_CICLO_2.md#fase-7) | **7/7** | Salvar cenas com título e nota, rever por miniatura e navegar pelos capítulos disponíveis no arquivo. |
+| [8 · Cinema Imersivo](docs/ROADMAP_CICLO_2.md#fase-8) | **4/5** | As cores da cena iluminam as áreas livres ao redor do vídeo. O efeito é opcional e a intensidade vai de 0 a 100%. |
+| [9 · Áudio](docs/ROADMAP_CICLO_2.md#fase-9) | **0/3** | Avaliar a equalização e oferecer os perfis compatíveis com o aparelho. |
+| [10 · Validação e distribuição](docs/ROADMAP_CICLO_2.md#fase-10) | **0/3** | Testar acessibilidade e reprodução no POCO e no J7, verificar a atualização e preparar o APK assinado. |
 
-## O que mudou da 0.1.0 para a 0.2.0
+**Próxima etapa · 8.5** — Verificar a suspensão e a retomada do efeito em pausa, PiP, segundo plano e economia de bateria. A medição de desempenho da 8.1 no POCO continua pendente. O percentual conta subetapas com entrega funcional, sem estimar o tempo restante.
 
-| Área | 0.1.0 | 0.2.0 |
-| --- | --- | --- |
-| Biblioteca | Catálogo local pelo MediaStore, com pastas, busca e recentes. | Pastas escolhidas pelo seletor do Android, modo avançado opcional e deduplicação entre fontes. |
-| Organização | A biblioteca listava os vídeos indexados pelo Android. | Controle de pastas e subpastas, opção de mostrar ocultos, perfis de filtro, motivos de exclusão e exceções por vídeo. |
-| Reprodução fora do player | Reprodução em primeiro plano. | Janela flutuante manual ou automática e opção independente de continuar só com o áudio. |
-| Validação | 4 testes unitários. | 22 testes unitários, incluindo 18 de filtros, com atualização do app validada no POCO. |
+[Ver as 24 subetapas e critérios de aceite](docs/ROADMAP_CICLO_2.md) · [Primeiro ciclo concluído](docs/ROADMAP.md)
 
-[Notas da 0.2.0 com trechos de código](CHANGELOG.md#020) · [Diff completo entre as versões](https://github.com/Caliroee/rcm-player/compare/v0.1.0...v0.2.0) · [Roadmap até a v1 e além](docs/ROADMAP.md)
+## Como o projeto começou
 
-## Telas do MVP
+Criei o RCM Player porque o Mi Video mostrava anúncios demais quando eu só queria assistir aos vídeos do meu celular. Queria escolher uma pasta, dar play e voltar depois de onde parei. Foi assim que nasceu meu próprio reprodutor independente para Android.
 
-Capturas do RCM Player em um emulador, com vídeo sintético de demonstração.
-
-| Biblioteca | Player |
+| Versão | Principal mudança |
 | --- | --- |
-| <img src="docs/screenshots/biblioteca.png" alt="Biblioteca de vídeos locais do RCM Player" width="270"> | <img src="docs/screenshots/player.png" alt="Controles de reprodução do RCM Player" width="270"> |
+| **1.0.0** | Primeira versão estável assinada, com biblioteca local, filtros, PiP e reprodução em segundo plano. |
+| **1.1.0** | Temas e ícones RcM, favoritos, fila, repetição A–B, proteção de ocultos e abertura vetorial. |
+| **1.2.0 Cinema** | Capas de pastas, retomada em destaque e ajustes na abertura do tema Claro e nas cores do Brand Impact. |
 
-O emulador usou o decodificador de software para reproduzir este WebM de demonstração.
+[Histórico desde o MVP](CHANGELOG.md) · [Comparar 1.1.0 e 1.2.0](https://github.com/Caliroee/rcm-player/compare/v1.1.0...v1.2.0)
 
-## Como o projeto foi feito
+<a id="desenvolvimento"></a>
+## Para desenvolvedores
 
-1. **Preparação do ambiente.** Conferi o Android Studio, o JDK e o SDK Android. Autorizei a depuração USB e usei o POCO X7 Pro como primeiro aparelho de teste.
-2. **Observação da referência.** Usei o Mi Video no aparelho para documentar a biblioteca, os gestos e os controles, além de medir tempos de abertura e memória. Essa etapa identificou o que fazia sentido preservar como comportamento, como retomar um vídeo, e o que dispensar, como anúncios, recomendações e conteúdo online.
-3. **Biblioteca local.** Criei o projeto com Gradle Wrapper, Kotlin e Jetpack Compose. O MediaStore fornece os vídeos aos quais o app tem acesso, o Room guarda o índice e o progresso, e o Paging 3 carrega a lista em partes. A interface apresenta pastas, busca, recentes, lista ou grade. A varredura é incremental nas versões compatíveis do Android e as miniaturas usam cache local.
-4. **Player e integrações.** O Media3 ExoPlayer roda em um único `MediaSessionService`, controlado pela interface via `MediaController`. A implementação inclui retomada, navegação na fila da pasta, controles de velocidade, gestos, proporção, orientação, temporizador e seleção de faixas e legendas. Outros apps podem enviar vídeos locais pelo `ACTION_VIEW`.
-5. **Validação do MVP.** Instalei o APK debug no POCO e verifiquei busca, miniaturas, Recentes, reprodução, retomada, mudança para paisagem e abertura via `content://` e `file://`. Quatro testes unitários passaram. O build release de verificação ficou em cerca de **3,1 MB** após a redução com R8. [Resultados e método de testes](docs/TESTES.md)
-6. **Fontes e filtros.** Ampliei o catálogo com pastas escolhidas no seletor do Android e acesso avançado opcional. O Room migra o índice e preserva o histórico, o scanner reaproveita metadados dos arquivos conhecidos e a tela **Itens filtrados** mostra os motivos e permite escolher exceções. O WorkManager agenda atualizações locais. [Regras e perfis](docs/FILTROS.md)
-7. **Reprodução fora da tela do player.** Acrescentei a janela flutuante e o áudio em segundo plano. Ambos usam a sessão existente. Quando só o áudio continua tocando, o player desativa a faixa de vídeo e volta a exibi-la na posição atual ao reabrir a tela.
+Kotlin · Jetpack Compose · Material 3 · Media3 ExoPlayer · Room · Paging 3 · DataStore · WorkManager · Coroutines
 
-## Evolução das versões
+<details>
+<summary><strong>Compilar e executar os testes unitários</strong></summary>
 
-### O que mudou
-
-| Versão | Entrega |
-| --- | --- |
-| `0.1.0` | Biblioteca por pastas, busca, Recentes e player com gestos, retomada, faixas e legendas. |
-| `0.2.0` | Pastas adicionais pelo seletor do Android, filtros explicáveis, vídeos ocultos, PiP e áudio em segundo plano. |
-| `0.3.0` | Perfis de desempenho, cache de miniaturas configurável, backup JSON e revisão de acessibilidade e idioma. |
-| `1.0.0` | Primeira versão estável assinada. Inclui Baseline Profile, agradecimentos e validação no POCO e nos Androids 8 e 14 emulados. |
-| `1.1.0-dev` | Três temas RcM com logotipos correspondentes, favoritos persistentes, limpeza de Recentes e gestão de arquivos pela biblioteca. |
-| `1.1.0-dev.2` | Repetição A–B, fila, prévia de quadros, sincronização de legendas, reforço de volume e três ícones RcM para a gaveta. |
-| `1.1.0` | Abertura vetorial, orientação inicial em retrato, botão de rotação, atalho de retomada, proteção dos ocultos e exportação de quadros. |
-| `1.2.0` | Biblioteca Cinema, capas de pastas, retomada em destaque, abertura clara corrigida e Brand Impact com fundo obsidiana. |
-
-O Macrobenchmark da v1 no POCO registrou mediana de 338,3 ms na partida a frio e 0% de quadros lentos pelo GfxInfo na rolagem de 5 mil vídeos sintéticos. [Relatório de desempenho](docs/TESTES.md#sub-etapa-44) · [Histórico completo](CHANGELOG.md) · [Comparar v1.0.0 e v1.1.0](https://github.com/Caliroee/rcm-player/compare/v1.0.0...v1.1.0)
-
-### O que mudou na v1.2.0 Cinema
-
-A aba **Pastas** usa a capa do vídeo mais recente e permite alternar entre grade e lista. **Continuar assistindo** exibe o último vídeo em andamento, exceto itens ocultos. O destaque fica desativado no modo privado.
-
-O **Brand Impact** mantém o fundo obsidiana da abertura à biblioteca e reserva o vermelho para a marca, a navegação e os controles. A abertura do **RcM Claro** respeita a escolha mesmo com o sistema em modo escuro. [Comparar com a v1.1.0](https://github.com/Caliroee/rcm-player/compare/v1.1.0...v1.2.0)
-
-### O que a v1.1.0 inclui
-
-A v1.1.0 reúne as melhorias da fase 5 e a abertura vetorial adaptada às três paletas RcM. **Configurações → Aparência → Tema** oferece RcM Escuro, RcM Claro e RcM Brand Impact. O logotipo da biblioteca e da tela Sobre acompanha a escolha. No menu de cada vídeo, você pode adicioná-lo a **Favoritos**. Em **Recentes**, você pode limpar o histórico e as posições salvas. [Especificação da abertura](docs/SPLASH.md)
-
-Mantenha um vídeo pressionado ou abra seu menu para selecionar itens. **Ações da seleção** abre o compartilhamento e mostra as opções de renomeação e lixeira disponíveis para a fonte. O menu do vídeo abre os detalhes do arquivo e das faixas. A escrita em pastas SAF e no Android 8–10 segue no checklist de validação. [Notas da prévia](https://github.com/Caliroee/rcm-player/releases/tag/v1.1.0-dev.2) · [Validação da 5.3](docs/TESTES.md#sub-etapa-53)
-
-Abra **Opções do player → Repetição A–B** para marcar o início e o fim de um trecho. Em **Fila de reprodução**, você pode escolher o vídeo, adicionar arquivos locais, mover um item para tocar a seguir ou removê-lo da fila. A fila vale para a sessão atual de reprodução. Ao arrastar a barra, a prévia de quadros requer Android 8.1 ou posterior e perfil efetivo Equilibrado ou Alto. [Validação da 5.4](docs/TESTES.md#sub-etapa-54)
-
-Durante a reprodução, **Legendas → Sincronizar legendas** ajusta o tempo da faixa selecionada em até 5 s para cada lado. **Faixas de áudio → Reforço de volume** oferece até 200% em saídas compatíveis e avisa sobre distorção. **Configurações → Aparência → Ícone do aplicativo** tem prévias das três artes RcM para a gaveta de apps. A escolha do ícone é independente do tema interno. [Validação da 5.5](docs/TESTES.md#sub-etapa-55)
-
-O HyperOS pode voltar à tela inicial ao aplicar o ícone. Nesse caso, reabra o RCM Player pelo ícone escolhido na gaveta.
-
-A 5.6 acrescentou ações para erros de codec, exportação de quadros em PNG e atalhos **Espaço/K** e **J/L**. [Validação da 5.6 no POCO](docs/TESTES.md#sub-etapa-56)
-
-O Galaxy J7 Prime2 com Android 9 e ARM de 32 bits recebeu a edição de teste da 5.6. A passada confirmou reprodução H.264, legenda SRT, gravação PNG e comandos de mídia. [Matriz e limites dos codecs no J7](docs/TESTES.md#sub-etapa-561)
-
-A 5.7 abre novos vídeos em retrato. O ícone de rotação no topo alterna com paisagem, e o menu **Orientação** oferece o modo automático do Android. Mantenha o ícone do app pressionado para usar **Continuar assistindo**. Em **Configurações → Filtros da biblioteca**, você pode proteger os vídeos ocultos com o bloqueio de tela ou a biometria do dispositivo. [Validação da 5.7](docs/TESTES.md#sub-etapa-57)
-
-### Compatibilidade de codecs
-
-A edição estável usa os decodificadores do Media3 e do aparelho. A avaliação da 5.8 registrou os requisitos de uma edição opcional com FFmpeg de áudio, que fica no backlog. [Avaliação e limites](docs/TESTES.md#sub-etapa-58-e-versão-estável)
-
-## Stack
-
-Kotlin, Gradle Kotlin DSL, Jetpack Compose com Material 3, Media3 ExoPlayer, Room, Paging 3, Preferences DataStore, WorkManager e Coroutines. O projeto usa `minSdk 26`, `compileSdk 37.2` e `targetSdk 37`, com recursos de interface em português do Brasil e inglês. [Arquitetura](docs/ARQUITETURA.md)
-
-## Compilar
-
-Clone o repositório e abra a pasta no Android Studio Rabbit 2 ou uma versão compatível com AGP 9.5.
+Clone o repositório e abra a pasta no Android Studio compatível com AGP 9.5.
 
 ```sh
 git clone https://github.com/Caliroee/rcm-player.git
 cd rcm-player
 ```
 
-No **SDK Manager**, instale **Android SDK Platform 37.2**, **Android SDK Build-Tools 37.0.0** e **Android SDK Platform-Tools**. Use o JDK integrado do Studio ou um JDK compatível a partir do 17. A primeira sincronização baixa o Gradle Wrapper e as dependências de compilação.
+Use o JDK integrado ao Studio ou um JDK compatível a partir do 17. No SDK Manager, instale a plataforma Android 37.2, Build-Tools 37.0.0 e Platform-Tools. O projeto usa `minSdk 26` e `targetSdk 37`. A primeira sincronização baixa as dependências.
 
-No Windows, rode o comando no PowerShell.
+**Windows · PowerShell**
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
@@ -116,58 +164,20 @@ $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
 .\gradlew.bat assembleDebug testDebugUnitTest
 ```
 
-No macOS ou Linux, use o wrapper do shell.
+**Linux e macOS**
 
 ```sh
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-O APK compilado fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote de teste é `com.rcm.player.debug` e o pacote release é `com.rcm.player`, para que as duas versões possam coexistir. O Android 8.0 (API 26) é o mínimo suportado.
+O APK de teste fica em `app/build/outputs/apk/debug/app-debug.apk`. O pacote `com.rcm.player.debug` pode coexistir com o de distribuição. Consulte o [guia de assinatura](docs/ASSINATURA.md) para preparar sua própria chave.
 
-## Instalar no aparelho
+</details>
 
-No celular, abra o APK baixado em **Downloads** e siga a tela de instalação do Android.
+[Arquitetura](docs/ARQUITETURA.md) · [Filtros da biblioteca](docs/FILTROS.md) · [Abertura vetorial](docs/SPLASH.md) · [Testes e medições](docs/TESTES.md) · [Análise de referência](docs/ANALISE_REFERENCIA.md)
 
-O APK assinado da v1.2.0 tem código de versão 9 e usa o mesmo certificado de distribuição da v1.1.0. Instale-o sobre a edição de distribuição atual para preservar os dados.
+Os avisos das bibliotecas utilizadas estão disponíveis offline em **Sobre**. Para [relatar um problema](https://github.com/Caliroee/rcm-player/issues), inclua a versão do app, o Android e os passos para reproduzir. Preserve seus vídeos e dados pessoais.
 
-SHA-256 do APK da v1.2.0 `4ba6610157e3f190a0d83cd07bdc46e40ae036e5d5bebcadb7f91d2d83d3193b`
+---
 
-Para instalar pelo computador, conecte o aparelho desbloqueado por USB, autorize a depuração no próprio telefone e use o `adb` da pasta `platform-tools` do SDK. No HyperOS, habilite **Instalar via USB** nas Opções do desenvolvedor se o aparelho solicitar essa permissão.
-
-```powershell
-adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-Para instalar ou atualizar o pacote de distribuição, use `adb install -r` com o APK release assinado. Uma atualização por cima usa o mesmo certificado da instalação anterior. [Assinar, instalar e guardar a chave](docs/ASSINATURA.md)
-
-Abra o RCM Player e conceda acesso aos vídeos para indexar a biblioteca. No Android 14 ou posterior, o acesso parcial mostra a seleção concedida e a tela da biblioteca permite pedir acesso mais amplo. A opção de abrir arquivo também funciona com uma concessão individual do seletor do sistema.
-
-## Abrir pelo gerenciador de arquivos
-
-Em um gerenciador de arquivos ou galeria, escolha um vídeo, use **Abrir com** e selecione **RCM Player**. Quando o seletor do Android oferecer a opção **Sempre**, ela fixa a escolha para aquele tipo de abertura. Se outro app já abrir o vídeo diretamente, consulte **Abrir por padrão** nas configurações desse app e redefina a associação quando o aparelho oferecer essa opção. A tela de configurações do RCM Player inclui ajuda para esse fluxo.
-
-## Uso, privacidade e referências
-
-- Em **Configurações → Pastas monitoradas**, escolha pastas adicionais ou controle sua inclusão e recursão. O modo avançado exige uma concessão manual no Android e começa desligado.
-- Em **Filtros da biblioteca**, escolha um perfil ou edite os limites. Use **Mostrar vídeos ocultos** para incluir itens escondidos. Pastas com ponto ou `.nomedia` dependem da fonte e do acesso concedido. Em **Itens filtrados**, veja os motivos e defina exceções por vídeo.
-- Em **PiP e segundo plano**, habilite separadamente a janela flutuante ao sair e a reprodução só de áudio. A janela flutuante também pode ser aberta pelo botão do player nos aparelhos compatíveis.
-- **Desempenho** mostra o perfil ativo e permite ajustar ou limpar o cache de miniaturas. **Backup de preferências** exporta ou restaura um documento JSON pelo seletor local. **Privacidade** permite exportar o horário e o código técnico das falhas de reprodução registradas localmente.
-- Use o menu do player para escolher faixas e legendas. A busca automática de uma legenda externa usa os arquivos vizinhos que a origem permite ler. A escolha manual pelo seletor cobre as demais origens.
-- As permissões de mídia dão acesso à biblioteca. O controle de volume por gesto usa o volume de mídia do Android e o player usa `WAKE_LOCK` durante a reprodução. As permissões de serviço são da sessão de mídia.
-- O manifesto exclui `INTERNET` e desabilita o backup automático. A tela **Sobre** mostra o ícone original e inclui os avisos das dependências para consulta offline.
-- As capturas brutas do aparelho e os diagnósticos ficam na cópia local. Os relatórios publicados preservam os métodos e resultados relevantes para o projeto.
-
-## Documentação
-
-- [Assinatura, sideload e armazenamento da chave](docs/ASSINATURA.md)
-- [Macrobenchmark e Baseline Profile](benchmark/README.md)
-- [Histórico de versões e código novo](CHANGELOG.md)
-- [Segundo ciclo · 24 subetapas de navegação, marcadores, iluminação, áudio e aceite](docs/ROADMAP_CICLO_2.md)
-- [Histórico e critérios de entrega das fases 0 a 5](docs/ROADMAP.md)
-- [Arquitetura e fases](docs/ARQUITETURA.md)
-- [Análise do Mi Video no POCO](docs/ANALISE_REFERENCIA.md)
-- [Scanner e filtros](docs/FILTROS.md)
-- [Plano e resultados de testes](docs/TESTES.md)
-
-**✦ Designed & Built by RcM ✦**
+<p align="center"><strong>✦ Designed &amp; Built by RcM ✦</strong></p>

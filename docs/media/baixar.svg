@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="58" viewBox="0 0 304 58" role="img" aria-labelledby="title">
+  <title id="title">Baixar APK do RCM Player v1.2.0</title>
+  <rect x="4" y="4" width="300" height="54" rx="14" fill="#FA124E"/>
+  <rect x="1.5" y="1.5" width="297" height="51" rx="13" fill="#04EC18" stroke="#121212" stroke-width="3"/>
+  <path d="M32 15v15m-7-7 7 7 7-7m-17 8v6h20v-6" fill="none" stroke="#121212" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="119" y="34" font-size="20" text-anchor="middle" fill="#121212">Baixar APK</text>
+    <rect x="190" y="11" width="96" height="32" rx="8" fill="#121212"/>
+    <text x="238" y="33" font-size="16" text-anchor="middle" fill="#FFFFFF">v1.2.0</text>
+  </g>
+</svg>
